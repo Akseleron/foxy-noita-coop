@@ -1,0 +1,7 @@
+* text=auto eol=lf
+src/update/dependencies.sha256 -text
+src/update/publisher.pub -text
+Noita/mods/quant.ew/files/system/player/filenames.txt -text
+*.png binary
+*.ico binary
+*.ttf binary

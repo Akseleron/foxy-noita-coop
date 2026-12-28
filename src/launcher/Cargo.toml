@@ -1,0 +1,26 @@
+[package]
+name = "foxy-start"
+version = "5.4.0"
+edition = "2024"
+license = "MIT OR Apache-2.0"
+publish = false
+description = "Foxy Noita Co-op launcher and verified local installer"
+
+[dependencies]
+eyre = "0.6.12"
+ring = "0.17.14"
+tempfile = "3.27.0"
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61.2", features = [
+    "Win32_Foundation",
+    "Win32_Globalization",
+    "Win32_System_Diagnostics_ToolHelp",
+    "Win32_System_Registry",
+    "Win32_UI_Controls_Dialogs",
+    "Win32_UI_WindowsAndMessaging",
+] }
+
+[profile.release]
+opt-level = "s"
+strip = true

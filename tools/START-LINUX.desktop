@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Foxy Noita Co-op 5.4.0
+Comment=Install and launch the verified multiplayer mod
+Comment[ru]=Проверка и запуск полного комплекта Foxy Noita Co-op
+Exec=bash -c "exec bash \\"\\$(dirname -- \\"\\$1\\")/START-LINUX.sh\\" --gui" launcher %k
+Icon=applications-games
+Terminal=false
+StartupNotify=false
+Categories=Game;

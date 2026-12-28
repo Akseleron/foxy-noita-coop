@@ -1,0 +1,1 @@
+-- No-op marker: prevents loading a nonexistent vanilla empty.lua.

@@ -1,0 +1,45 @@
+Foxy Noita Co-op • Components and third-party notices
+
+This fork incorporates Noita Entangled Worlds 1.6.8 and local Coop Fixes 4.17.
+Noita Entangled Worlds, Copyright (c) 2024 "IntQuant"
+https://github.com/IntQuant/noita_entangled_worlds
+Upstream revision eca9772708d3986f044be5640dc1d6adef4fa8cb
+The EW directory contains the original MIT and Apache 2.0 licenses.
+tangled, Copyright (c) 2021 "IntQuant". See tangled/LICENSE-MIT and
+tangled/LICENSE-APACHE. Substantial changes in this independent fork include
+transports, recovery, game synchronization, launcher and packaging.
+The original project and its authors do not endorse this version.
+
+Game-side code includes the following notices in the files themselves.
+• files/lib/bitser.lua, Copyright (c) 2020, Jasmijn Wellner. ISC.
+  This fork changes the network reader and checks supported data types.
+• files/resource/base64.lua, Copyright (c) 2018 Ilya Kolbin. MIT or Unlicense.
+
+The following unchanged Noto fonts are embedded in the proxy.
+NotoSans-Regular.ttf
+Copyright 2022 The Noto Project Authors (https://github.com/notofonts/latin-greek-cyrillic)
+NotoSansJP-Light.ttf and NotoSansKR-Light.ttf
+(c) 2014-2021 Adobe (http://www.adobe.com/), with Reserved Font Name 'Source'.
+These three fonts use SIL Open Font License 1.1. The full terms are included
+under epaint_default_fonts, fonts/OFL.txt.
+NotoSansSChinese-Light.ttf
+Copyright © 2014 Adobe Systems Incorporated. All Rights Reserved.
+Apache License 2.0, see EW/LICENSE-APACHE.
+
+SEPARATELY SUPPLIED COMPONENTS
+
+The public release ships only checksums for the external set. Its launcher
+imports matching files from the user's own compatible local copy. The EW
+licenses do not relicense third-party software, game art, or game data.
+
+• NoitaPatcher / dextercd
+  https://github.com/dextercd/NoitaPatcher/releases/tag/release-1.35.3
+  Required by the mod, obtained separately.
+• Steamworks SDK runtime © Valve Corporation
+  https://partner.steamgames.com/doc/sdk
+  The applicable Steamworks agreement covers steam_api64.dll on Windows
+  and libsteam_api.so on Linux. Licenses for Rust bindings cover the bindings.
+• EW integration files including nxml.lua and interned_filenames.txt.
+  See the original files and their notices in your separately acquired copy.
+• Noita © Nolla Games. A legitimate installation is required.
+  No game executable, game data archive, personal profile or save is included.

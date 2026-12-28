@@ -1,0 +1,3 @@
+-- Retained for the original file inventory. No append is needed.
+-- Biome generation belongs to Wang hooks and entity ownership to DES.
+-- The old post-spawn callback was removed with the item_sync module.

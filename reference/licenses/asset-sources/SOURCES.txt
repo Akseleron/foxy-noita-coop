@@ -1,0 +1,33 @@
+Foxy Noita Co-op — notices for the bundled Lua libraries
+
+These notices accompany the game-side source under Noita/mods/quant.ew.
+Keep the notices embedded in the Lua files. The license text copies here
+have been checked against the original releases and the bundled files.
+They cover the respective libraries only.
+
+The project is derived from Noita Entangled Worlds v1.6.8.
+Copyright (c) 2024 "IntQuant"
+https://github.com/IntQuant/noita_entangled_worlds/tree/eca9772708d3986f044be5640dc1d6adef4fa8cb/quant.ew
+Keep the upstream LICENSE-MIT and LICENSE-APACHE with the distribution.
+
+bitser 1.1 — ISC
+Copyright (c) 2020, Jasmijn Wellner
+License text in bitser-1.1-ISC.txt
+Bundled path  files/lib/bitser.lua
+Original v1.1
+https://github.com/gvx/bitser/blob/884aa8bdc618646cdd866baa3d9f9f94c0f08bda/bitser.lua
+Intermediate version
+https://github.com/IntQuant/noita_entangled_worlds/blob/eca9772708d3986f044be5640dc1d6adef4fa8cb/quant.ew/files/lib/bitser.lua
+Foxy includes a modified version with additional checks in the network
+reader and restrictions on the types accepted during deserialization.
+
+lbase64 1.5.3 — MIT OR Unlicense
+Copyright (c) 2018 Ilya Kolbin
+License texts in lbase64-1.5.3.txt
+Bundled path  files/resource/base64.lua
+Original v1.5.3
+https://github.com/iskolbin/lbase64/blob/c261320edbdf82c16409d893a96c28c704aa0ab8/base64.lua
+Bundled version as included in Entangled Worlds v1.6.8
+https://github.com/IntQuant/noita_entangled_worlds/blob/eca9772708d3986f044be5640dc1d6adef4fa8cb/quant.ew/files/resource/base64.lua
+This distribution uses alternative A (MIT). Both original offers remain
+in the source and in the accompanying license text.

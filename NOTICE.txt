@@ -1,0 +1,34 @@
+Foxy Noita Co-op
+
+Based on Noita Entangled Worlds by IntQuant and contributors.
+Substantially reworked by the Foxy Noita Co-op project.
+Upstream source https://github.com/IntQuant/noita_entangled_worlds
+Version 1.6.8, revision eca9772708d3986f044be5640dc1d6adef4fa8cb
+Copyright (c) 2024 "IntQuant"
+tangled, Copyright (c) 2021 "IntQuant"
+
+This is an independent fork. Changes include peer recovery, bounded network
+queues, inventory ownership, local rewards and spending, resurrection,
+multilingual player names, host tools, transport diagnostics, profiling,
+Windows and Linux launchers, component updates and release tooling.
+The original project and Nolla Games do not endorse this distribution.
+
+EW and tangled are available under the original MIT and Apache 2.0 terms.
+This distribution uses the MIT option for inherited dual-licensed code.
+Foxy changes to that code and original Foxy software are available under
+the MIT license. Keep the original copyright notices and license texts.
+Third-party components retain their respective copyrights and licenses.
+See LICENSE-MIT and LICENSE-APACHE in the repository and the tangled
+directory, or Licenses/EW and Licenses/tangled in a downloaded bundle.
+For linked dependencies see Licenses/THIRD-PARTY.txt. Rebuild instructions
+and locked dependencies accompany the public source at
+https://github.com/Akseleron/foxy-noita-coop
+
+Noita belongs to Nolla Games. A legitimate installation is required.
+This release does not distribute Noita, NoitaPatcher, Steamworks runtime
+libraries, or the separately supplied files listed in DEPENDENCIES.sha256.
+Use your own compatible copy. Its original license terms still apply.
+
+Foxy Noita Co-op — самостоятельная переработка Noita Entangled Worlds.
+Имена проекта и авторов сохранены в уведомлениях и исходных лицензиях.
+Для игры нужна собственная копия Noita и совместимые зависимости.

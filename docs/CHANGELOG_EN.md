@@ -1,0 +1,27 @@
+# Release notes
+
+## 5.4.0-test · First GitHub prerelease
+
+**Install this version manually once.** [Windows and Linux instructions](INSTALL_EN.md) explain the separate runtime requirement, migration and rollback. Close Noita and your old proxy first. Use a fresh folder and update together between runs. Keep the old kit.
+
+### Launcher and updates
+
+- The application is now called **Foxy Noita Co-op**. The game still uses `quant.ew` and the 1.6.8 bridge. The start menu links to this project.
+- Windows x64 and Linux x86-64 launchers check the local mod and save the old mod folder before switching. Linux uses your selected Proton prefix to find the corresponding mod settings.
+- A single update action checks GitHub Releases. Stable and test channels are separate. A host can offer a specific signed release, with approval on each guest. Game and launcher versions can change separately.
+- A signed catalogue authenticates platform indexes and complete archives. The updater verifies local files, fetches changed components, uses a binary patch when the exact base matches, and resumes a partial transfer when the server supports it. The original shortcut verifies and starts the new launcher after exit.
+- The initial package omits third-party runtime files supplied separately by the player. A first installation checks 167 mod files and the platform Steam library locally. It never needs a GitHub access token.
+
+### Gameplay and recovery
+
+- The proxies check the network revision before sharing a world. Builds through 5.3 use the previous update format and a different network revision. Switch the whole group to 5.4 before joining.
+
+- Fixed a missing Lua helper used by biome generation and ghost behavior after removing an unused library.
+- Improved the first direct connection so a peer can receive a version rejection before the socket closes. Old protocols must update to join.
+- The fork tracks individual equipment, inventory snapshots and shop transactions. The host chooses how rewards and perks are shared. Explosive Gold and its protection stay with the owner under the default rules.
+- Ghost and heart rescue modes, temple markers, spectator inventory, skins, Cyrillic names, host controls and connection diagnostics carry over from earlier private builds.
+- During recovery, gameplay interactions remain blocked until the expected game host confirms the run. Release held actions before pressing them again. A slow but progressing queue should not trigger the same timeout as a dead link.
+
+### Limits
+
+This is a test release. Terrain-heavy casts and severe bandwidth limits still delay synchronization. Simulation speed and physics are unchanged. The field checklist includes separate PCs, native Windows hosting and real Steam relays over intermittent mobile access.

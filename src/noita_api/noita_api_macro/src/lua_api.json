@@ -1,0 +1,7957 @@
+[
+  {
+    "fn_name": "EntityLoad",
+    "args": [
+      {
+        "name": "filename",
+        "typ": "string",
+        "default": null
+      },
+      {
+        "name": "pos_x",
+        "typ": "number",
+        "default": "0"
+      },
+      {
+        "name": "pos_y",
+        "typ": "number",
+        "default": "0"
+      }
+    ],
+    "desc": "",
+    "rets": [
+      {
+        "name": "entity_id",
+        "typ": "entity_id",
+        "optional": false,
+        "is_vec": false
+      }
+    ]
+  },
+  {
+    "fn_name": "EntityLoadEndGameItem",
+    "args": [
+      {
+        "name": "filename",
+        "typ": "string",
+        "default": null
+      },
+      {
+        "name": "pos_x",
+        "typ": "number",
+        "default": "0"
+      },
+      {
+        "name": "pos_y",
+        "typ": "number",
+        "default": "0"
+      }
+    ],
+    "desc": "",
+    "rets": [
+      {
+        "name": "entity_id",
+        "typ": "entity_id",
+        "optional": false,
+        "is_vec": false
+      }
+    ]
+  },
+  {
+    "fn_name": "EntityLoadCameraBound",
+    "args": [
+      {
+        "name": "filename",
+        "typ": "string",
+        "default": null
+      },
+      {
+        "name": "pos_x",
+        "typ": "number",
+        "default": "0"
+      },
+      {
+        "name": "pos_y",
+        "typ": "number",
+        "default": "0"
+      }
+    ],
+    "desc": "",
+    "rets": []
+  },
+  {
+    "fn_name": "EntityLoadToEntity",
+    "args": [
+      {
+        "name": "filename",
+        "typ": "string",
+        "default": null
+      },
+      {
+        "name": "entity",
+        "typ": "int",
+        "default": null
+      }
+    ],
+    "desc": "",
+    "rets": []
+  },
+  {
+    "fn_name": "EntitySave",
+    "args": [
+      {
+        "name": "entity_id",
+        "typ": "entity_id",
+        "default": null
+      },
+      {
+        "name": "filename",
+        "typ": "string",
+        "default": null
+      }
+    ],
+    "desc": "",
+    "rets": []
+  },
+  {
+    "fn_name": "EntityCreateNew",
+    "args": [
+      {
+        "name": "name",
+        "typ": "string",
+        "default": "\"\""
+      }
+    ],
+    "desc": "",
+    "rets": [
+      {
+        "name": "entity_id",
+        "typ": "entity_id",
+        "optional": false,
+        "is_vec": false
+      }
+    ]
+  },
+  {
+    "fn_name": "EntityKill",
+    "args": [
+      {
+        "name": "entity_id",
+        "typ": "entity_id",
+        "default": null
+      }
+    ],
+    "desc": "",
+    "rets": []
+  },
+  {
+    "fn_name": "EntityGetIsAlive",
+    "args": [
+      {
+        "name": "entity_id",
+        "typ": "entity_id",
+        "default": null
+      }
+    ],
+    "desc": "",
+    "rets": [
+      {
+        "name": null,
+        "typ": "bool",
+        "optional": false,
+        "is_vec": false
+      }
+    ]
+  },
+  {
+    "fn_name": "EntityRemoveComponent",
+    "args": [
+      {
+        "name": "entity_id",
+        "typ": "entity_id",
+        "default": null
+      },
+      {
+        "name": "component_id",
+        "typ": "component_id",
+        "default": null
+      }
+    ],
+    "desc": "",
+    "rets": []
+  },
+  {
+    "fn_name": "EntityGetAllComponents",
+    "args": [
+      {
+        "name": "entity_id",
+        "typ": "entity_id",
+        "default": null
+      }
+    ],
+    "desc": "",
+    "rets": [
+      {
+        "name": null,
+        "typ": "int",
+        "optional": false,
+        "is_vec": true
+      }
+    ]
+  },
+  {
+    "fn_name": "EntityGetComponent",
+    "args": [
+      {
+        "name": "entity_id",
+        "typ": "entity_id",
+        "default": null
+      },
+      {
+        "name": "component_type_name",
+        "typ": "string",
+        "default": null
+      },
+      {
+        "name": "tag",
+        "typ": "string",
+        "default": "\"\""
+      }
+    ],
+    "desc": "",
+    "rets": [
+      {
+        "name": null,
+        "typ": "component_id",
+        "optional": true,
+        "is_vec": true
+      }
+    ]
+  },
+  {
+    "fn_name": "EntityGetFirstComponent",
+    "args": [
+      {
+        "name": "entity_id",
+        "typ": "entity_id",
+        "default": null
+      },
+      {
+        "name": "component_type_name",
+        "typ": "string",
+        "default": null
+      },
+      {
+        "name": "tag",
+        "typ": "string",
+        "default": "\"\""
+      }
+    ],
+    "desc": "",
+    "rets": [
+      {
+        "name": null,
+        "typ": "component_id",
+        "optional": true,
+        "is_vec": false
+      }
+    ]
+  },
+  {
+    "fn_name": "EntityGetComponentIncludingDisabled",
+    "args": [
+      {
+        "name": "entity_id",
+        "typ": "entity_id",
+        "default": null
+      },
+      {
+        "name": "component_type_name",
+        "typ": "string",
+        "default": null
+      },
+      {
+        "name": "tag",
+        "typ": "string",
+        "default": "\"\""
+      }
+    ],
+    "desc": "",
+    "rets": [
+      {
+        "name": null,
+        "typ": "component_id",
+        "optional": true,
+        "is_vec": true
+      }
+    ]
+  },
+  {
+    "fn_name": "EntityGetFirstComponentIncludingDisabled",
+    "args": [
+      {
+        "name": "entity_id",
+        "typ": "entity_id",
+        "default": null
+      },
+      {
+        "name": "component_type_name",
+        "typ": "string",
+        "default": null
+      },
+      {
+        "name": "tag",
+        "typ": "string",
+        "default": "\"\""
+      }
+    ],
+    "desc": "",
+    "rets": [
+      {
+        "name": null,
+        "typ": "component_id",
+        "optional": true,
+        "is_vec": false
+      }
+    ]
+  },
+  {
+    "fn_name": "EntitySetTransform",
+    "args": [
+      {
+        "name": "entity_id",
+        "typ": "entity_id",
+        "default": null
+      },
+      {
+        "name": "x",
+        "typ": "number",
+        "default": null
+      },
+      {
+        "name": "y",
+        "typ": "number",
+        "default": "0"
+      },
+      {
+        "name": "rotation",
+        "typ": "number",
+        "default": "0"
+      },
+      {
+        "name": "scale_x",
+        "typ": "number",
+        "default": "1"
+      },
+      {
+        "name": "scale_y",
+        "typ": "number",
+        "default": "1"
+      }
+    ],
+    "desc": "",
+    "rets": []
+  },
+  {
+    "fn_name": "EntityApplyTransform",
+    "args": [
+      {
+        "name": "entity_id",
+        "typ": "entity_id",
+        "default": null
+      },
+      {
+        "name": "x",
+        "typ": "number",
+        "default": null
+      },
+      {
+        "name": "y",
+        "typ": "number",
+        "default": "0"
+      },
+      {
+        "name": "rotation",
+        "typ": "number",
+        "default": "0"
+      },
+      {
+        "name": "scale_x",
+        "typ": "number",
+        "default": "1"
+      },
+      {
+        "name": "scale_y",
+        "typ": "number",
+        "default": "1"
+      }
+    ],
+    "desc": "",
+    "rets": []
+  },
+  {
+    "fn_name": "EntityGetTransform",
+    "args": [
+      {
+        "name": "entity_id",
+        "typ": "entity_id",
+        "default": null
+      }
+    ],
+    "desc": "",
+    "rets": [
+      {
+        "name": "x",
+        "typ": "number",
+        "optional": false,
+        "is_vec": false
+      },
+      {
+        "name": "y",
+        "typ": "number",
+        "optional": false,
+        "is_vec": false
+      },
+      {
+        "name": "rotation",
+        "typ": "number",
+        "optional": false,
+        "is_vec": false
+      },
+      {
+        "name": "scale_x",
+        "typ": "number",
+        "optional": false,
+        "is_vec": false
+      },
+      {
+        "name": "scale_y",
+        "typ": "number",
+        "optional": false,
+        "is_vec": false
+      }
+    ]
+  },
+  {
+    "fn_name": "EntityAddChild",
+    "args": [
+      {
+        "name": "parent_id",
+        "typ": "int",
+        "default": null
+      },
+      {
+        "name": "child_id",
+        "typ": "int",
+        "default": null
+      }
+    ],
+    "desc": "",
+    "rets": []
+  },
+  {
+    "fn_name": "EntityGetAllChildren",
+    "args": [
+      {
+        "name": "entity_id",
+        "typ": "entity_id",
+        "default": null
+      },
+      {
+        "name": "tag",
+        "typ": "string",
+        "default": "\"\""
+      }
+    ],
+    "desc": "",
+    "rets": [
+      {
+        "name": "entity_id",
+        "typ": "entity_id",
+        "optional": true,
+        "is_vec": true
+      }
+    ]
+  },
+  {
+    "fn_name": "EntityGetParent",
+    "args": [
+      {
+        "name": "entity_id",
+        "typ": "entity_id",
+        "default": null
+      }
+    ],
+    "desc": "",
+    "rets": [
+      {
+        "name": "entity_id",
+        "typ": "entity_id",
+        "optional": false,
+        "is_vec": false
+      }
+    ]
+  },
+  {
+    "fn_name": "EntityGetRootEntity",
+    "args": [
+      {
+        "name": "entity_id",
+        "typ": "entity_id",
+        "default": null
+      }
+    ],
+    "desc": "",
+    "rets": [
+      {
+        "name": "entity_id",
+        "typ": "entity_id",
+        "optional": false,
+        "is_vec": false
+      }
+    ]
+  },
+  {
+    "fn_name": "EntityRemoveFromParent",
+    "args": [
+      {
+        "name": "entity_id",
+        "typ": "entity_id",
+        "default": null
+      }
+    ],
+    "desc": "",
+    "rets": []
+  },
+  {
+    "fn_name": "EntitySetComponentsWithTagEnabled",
+    "args": [
+      {
+        "name": "entity_id",
+        "typ": "entity_id",
+        "default": null
+      },
+      {
+        "name": "tag",
+        "typ": "string",
+        "default": null
+      },
+      {
+        "name": "enabled",
+        "typ": "bool",
+        "default": null
+      }
+    ],
+    "desc": "",
+    "rets": []
+  },
+  {
+    "fn_name": "EntitySetComponentIsEnabled",
+    "args": [
+      {
+        "name": "entity_id",
+        "typ": "entity_id",
+        "default": null
+      },
+      {
+        "name": "component_id",
+        "typ": "component_id",
+        "default": null
+      },
+      {
+        "name": "is_enabled",
+        "typ": "bool",
+        "default": null
+      }
+    ],
+    "desc": "",
+    "rets": []
+  },
+  {
+    "fn_name": "EntityGetName",
+    "args": [
+      {
+        "name": "entity_id",
+        "typ": "entity_id",
+        "default": null
+      }
+    ],
+    "desc": "",
+    "rets": [
+      {
+        "name": "name",
+        "typ": "string",
+        "optional": false,
+        "is_vec": false
+      }
+    ]
+  },
+  {
+    "fn_name": "EntitySetName",
+    "args": [
+      {
+        "name": "entity_id",
+        "typ": "entity_id",
+        "default": null
+      },
+      {
+        "name": "name",
+        "typ": "string",
+        "default": null
+      }
+    ],
+    "desc": "",
+    "rets": []
+  },
+  {
+    "fn_name": "EntityGetTags",
+    "args": [
+      {
+        "name": "entity_id",
+        "typ": "entity_id",
+        "default": null
+      }
+    ],
+    "desc": "",
+    "rets": [
+      {
+        "name": null,
+        "typ": "string",
+        "optional": true,
+        "is_vec": false
+      }
+    ]
+  },
+  {
+    "fn_name": "EntityGetWithTag",
+    "args": [
+      {
+        "name": "tag",
+        "typ": "string",
+        "default": null
+      }
+    ],
+    "desc": "",
+    "rets": [
+      {
+        "name": "entity_id",
+        "typ": "entity_id",
+        "optional": false,
+        "is_vec": true
+      }
+    ]
+  },
+  {
+    "fn_name": "EntityGetInRadius",
+    "args": [
+      {
+        "name": "pos_x",
+        "typ": "number",
+        "default": null
+      },
+      {
+        "name": "pos_y",
+        "typ": "number",
+        "default": null
+      },
+      {
+        "name": "radius",
+        "typ": "number",
+        "default": null
+      }
+    ],
+    "desc": "",
+    "rets": [
+      {
+        "name": "entity_id",
+        "typ": "entity_id",
+        "optional": false,
+        "is_vec": true
+      }
+    ]
+  },
+  {
+    "fn_name": "EntityGetInRadiusWithTag",
+    "args": [
+      {
+        "name": "pos_x",
+        "typ": "number",
+        "default": null
+      },
+      {
+        "name": "pos_y",
+        "typ": "number",
+        "default": null
+      },
+      {
+        "name": "radius",
+        "typ": "number",
+        "default": null
+      },
+      {
+        "name": "entity_tag",
+        "typ": "string",
+        "default": null
+      }
+    ],
+    "desc": "",
+    "rets": [
+      {
+        "name": "entity_id",
+        "typ": "entity_id",
+        "optional": false,
+        "is_vec": true
+      }
+    ]
+  },
+  {
+    "fn_name": "EntityGetClosest",
+    "args": [
+      {
+        "name": "pos_x",
+        "typ": "number",
+        "default": null
+      },
+      {
+        "name": "pos_y",
+        "typ": "number",
+        "default": null
+      }
+    ],
+    "desc": "",
+    "rets": [
+      {
+        "name": "entity_id",
+        "typ": "entity_id",
+        "optional": false,
+        "is_vec": false
+      }
+    ]
+  },
+  {
+    "fn_name": "EntityGetClosestWithTag",
+    "args": [
+      {
+        "name": "pos_x",
+        "typ": "number",
+        "default": null
+      },
+      {
+        "name": "pos_y",
+        "typ": "number",
+        "default": null
+      },
+      {
+        "name": "tag",
+        "typ": "string",
+        "default": null
+      }
+    ],
+    "desc": "",
+    "rets": [
+      {
+        "name": "entity_id",
+        "typ": "entity_id",
+        "optional": false,
+        "is_vec": false
+      }
+    ]
+  },
+  {
+    "fn_name": "EntityGetWithName",
+    "args": [
+      {
+        "name": "name",
+        "typ": "string",
+        "default": null
+      }
+    ],
+    "desc": "",
+    "rets": [
+      {
+        "name": "entity_id",
+        "typ": "entity_id",
+        "optional": false,
+        "is_vec": false
+      }
+    ]
+  },
+  {
+    "fn_name": "EntityAddTag",
+    "args": [
+      {
+        "name": "entity_id",
+        "typ": "entity_id",
+        "default": null
+      },
+      {
+        "name": "tag",
+        "typ": "string",
+        "default": null
+      }
+    ],
+    "desc": "",
+    "rets": []
+  },
+  {
+    "fn_name": "EntityRemoveTag",
+    "args": [
+      {
+        "name": "entity_id",
+        "typ": "entity_id",
+        "default": null
+      },
+      {
+        "name": "tag",
+        "typ": "string",
+        "default": null
+      }
+    ],
+    "desc": "",
+    "rets": []
+  },
+  {
+    "fn_name": "EntityHasTag",
+    "args": [
+      {
+        "name": "entity_id",
+        "typ": "entity_id",
+        "default": null
+      },
+      {
+        "name": "tag",
+        "typ": "string",
+        "default": null
+      }
+    ],
+    "desc": "",
+    "rets": [
+      {
+        "name": null,
+        "typ": "bool",
+        "optional": false,
+        "is_vec": false
+      }
+    ]
+  },
+  {
+    "fn_name": "EntityGetFilename",
+    "args": [
+      {
+        "name": "entity_id",
+        "typ": "entity_id",
+        "default": null
+      }
+    ],
+    "desc": "",
+    "rets": [
+      {
+        "name": "full_path",
+        "typ": "string",
+        "optional": false,
+        "is_vec": false
+      }
+    ]
+  },
+  {
+    "fn_name": "EntitiesGetMaxID",
+    "args": [],
+    "desc": "",
+    "rets": [
+      {
+        "name": "entity_max_id",
+        "typ": "number",
+        "optional": false,
+        "is_vec": false
+      }
+    ]
+  },
+  {
+    "fn_name": "ComponentAddTag",
+    "args": [
+      {
+        "name": "component_id",
+        "typ": "component_id",
+        "default": null
+      },
+      {
+        "name": "tag",
+        "typ": "string",
+        "default": null
+      }
+    ],
+    "desc": "",
+    "rets": []
+  },
+  {
+    "fn_name": "ComponentRemoveTag",
+    "args": [
+      {
+        "name": "component_id",
+        "typ": "component_id",
+        "default": null
+      },
+      {
+        "name": "tag",
+        "typ": "string",
+        "default": null
+      }
+    ],
+    "desc": "",
+    "rets": []
+  },
+  {
+    "fn_name": "ComponentGetTags",
+    "args": [
+      {
+        "name": "component_id",
+        "typ": "component_id",
+        "default": null
+      }
+    ],
+    "desc": "",
+    "rets": [
+      {
+        "name": null,
+        "typ": "string",
+        "optional": true,
+        "is_vec": false
+      }
+    ]
+  },
+  {
+    "fn_name": "ComponentHasTag",
+    "args": [
+      {
+        "name": "component_id",
+        "typ": "component_id",
+        "default": null
+      },
+      {
+        "name": "tag",
+        "typ": "string",
+        "default": null
+      }
+    ],
+    "desc": "",
+    "rets": [
+      {
+        "name": null,
+        "typ": "bool",
+        "optional": false,
+        "is_vec": false
+      }
+    ]
+  },
+  {
+    "fn_name": "ComponentGetVectorSize",
+    "args": [
+      {
+        "name": "component_id",
+        "typ": "component_id",
+        "default": null
+      },
+      {
+        "name": "array_member_name",
+        "typ": "string",
+        "default": null
+      },
+      {
+        "name": "type_stored_in_vector",
+        "typ": "string",
+        "default": null
+      }
+    ],
+    "desc": "",
+    "rets": [
+      {
+        "name": null,
+        "typ": "int",
+        "optional": false,
+        "is_vec": false
+      }
+    ]
+  },
+  {
+    "fn_name": "ComponentGetIsEnabled",
+    "args": [
+      {
+        "name": "component_id",
+        "typ": "component_id",
+        "default": null
+      }
+    ],
+    "desc": "",
+    "rets": [
+      {
+        "name": null,
+        "typ": "bool",
+        "optional": false,
+        "is_vec": false
+      }
+    ]
+  },
+  {
+    "fn_name": "ComponentGetEntity",
+    "args": [
+      {
+        "name": "component_id",
+        "typ": "component_id",
+        "default": null
+      }
+    ],
+    "desc": "",
+    "rets": [
+      {
+        "name": "entity_id",
+        "typ": "entity_id",
+        "optional": false,
+        "is_vec": false
+      }
+    ]
+  },
+  {
+    "fn_name": "ComponentGetTypeName",
+    "args": [
+      {
+        "name": "component_id",
+        "typ": "component_id",
+        "default": null
+      }
+    ],
+    "desc": "",
+    "rets": [
+      {
+        "name": null,
+        "typ": "string",
+        "optional": false,
+        "is_vec": false
+      }
+    ]
+  },
+  {
+    "fn_name": "GetUpdatedEntityID",
+    "args": [],
+    "desc": "",
+    "rets": [
+      {
+        "name": "entity_id",
+        "typ": "entity_id",
+        "optional": false,
+        "is_vec": false
+      }
+    ]
+  },
+  {
+    "fn_name": "GetUpdatedComponentID",
+    "args": [],
+    "desc": "",
+    "rets": [
+      {
+        "name": "component_id",
+        "typ": "component_id",
+        "optional": false,
+        "is_vec": false
+      }
+    ]
+  },
+  {
+    "fn_name": "SetTimeOut",
+    "args": [
+      {
+        "name": "time_to_execute",
+        "typ": "number",
+        "default": null
+      },
+      {
+        "name": "file_to_execute",
+        "typ": "string",
+        "default": null
+      },
+      {
+        "name": "function_to_call",
+        "typ": "string",
+        "default": "nil"
+      }
+    ],
+    "desc": "",
+    "rets": []
+  },
+  {
+    "fn_name": "RegisterSpawnFunction",
+    "args": [
+      {
+        "name": "color",
+        "typ": "int",
+        "default": null
+      },
+      {
+        "name": "function_name",
+        "typ": "string",
+        "default": null
+      }
+    ],
+    "desc": "",
+    "rets": []
+  },
+  {
+    "fn_name": "SpawnActionItem",
+    "args": [
+      {
+        "name": "x",
+        "typ": "number",
+        "default": null
+      },
+      {
+        "name": "y",
+        "typ": "number",
+        "default": null
+      },
+      {
+        "name": "level",
+        "typ": "int",
+        "default": null
+      }
+    ],
+    "desc": "",
+    "rets": []
+  },
+  {
+    "fn_name": "SpawnStash",
+    "args": [
+      {
+        "name": "x",
+        "typ": "number",
+        "default": null
+      },
+      {
+        "name": "y",
+        "typ": "number",
+        "default": null
+      },
+      {
+        "name": "level",
+        "typ": "int",
+        "default": null
+      },
+      {
+        "name": "action_count",
+        "typ": "int",
+        "default": null
+      }
+    ],
+    "desc": "",
+    "rets": [
+      {
+        "name": "entity_id",
+        "typ": "entity_id",
+        "optional": false,
+        "is_vec": false
+      }
+    ]
+  },
+  {
+    "fn_name": "SpawnApparition",
+    "args": [
+      {
+        "name": "x",
+        "typ": "number",
+        "default": null
+      },
+      {
+        "name": "y",
+        "typ": "number",
+        "default": null
+      },
+      {
+        "name": "level",
+        "typ": "int",
+        "default": null
+      },
+      {
+        "name": "spawn_now",
+        "typ": "bool",
+        "default": "false"
+      }
+    ],
+    "desc": "",
+    "rets": [
+      {
+        "name": "spawn_state_id",
+        "typ": "int",
+        "optional": false,
+        "is_vec": false
+      },
+      {
+        "name": "entity_id",
+        "typ": "entity_id",
+        "optional": false,
+        "is_vec": false
+      }
+    ]
+  },
+  {
+    "fn_name": "LoadEntityToStash",
+    "args": [
+      {
+        "name": "entity_file",
+        "typ": "string",
+        "default": null
+      },
+      {
+        "name": "stash_entity_id",
+        "typ": "int",
+        "default": null
+      }
+    ],
+    "desc": "",
+    "rets": []
+  },
+  {
+    "fn_name": "AddMaterialInventoryMaterial",
+    "args": [
+      {
+        "name": "entity_id",
+        "typ": "entity_id",
+        "default": null
+      },
+      {
+        "name": "material_name",
+        "typ": "string",
+        "default": null
+      },
+      {
+        "name": "count",
+        "typ": "int",
+        "default": null
+      }
+    ],
+    "desc": "",
+    "rets": []
+  },
+  {
+    "fn_name": "RemoveMaterialInventoryMaterial",
+    "args": [
+      {
+        "name": "entity_id",
+        "typ": "entity_id",
+        "default": null
+      },
+      {
+        "name": "material_name",
+        "typ": "string",
+        "default": "\"\""
+      }
+    ],
+    "desc": "",
+    "rets": []
+  },
+  {
+    "fn_name": "GetMaterialInventoryMainMaterial",
+    "args": [
+      {
+        "name": "entity_id",
+        "typ": "entity_id",
+        "default": null
+      },
+      {
+        "name": "ignore_box2d_materials",
+        "typ": "bool",
+        "default": "true"
+      }
+    ],
+    "desc": "",
+    "rets": [
+      {
+        "name": "material_type",
+        "typ": "int",
+        "optional": false,
+        "is_vec": false
+      }
+    ]
+  },
+  {
+    "fn_name": "GameScreenshake",
+    "args": [
+      {
+        "name": "strength",
+        "typ": "number",
+        "default": null
+      },
+      {
+        "name": "x",
+        "typ": "number",
+        "default": "camera_x"
+      },
+      {
+        "name": "y",
+        "typ": "number",
+        "default": "camera_y"
+      }
+    ],
+    "desc": "",
+    "rets": []
+  },
+  {
+    "fn_name": "GameOnCompleted",
+    "args": [],
+    "desc": "",
+    "rets": []
+  },
+  {
+    "fn_name": "GameGiveAchievement",
+    "args": [
+      {
+        "name": "id",
+        "typ": "string",
+        "default": null
+      }
+    ],
+    "desc": "",
+    "rets": []
+  },
+  {
+    "fn_name": "GameDoEnding2",
+    "args": [],
+    "desc": "",
+    "rets": []
+  },
+  {
+    "fn_name": "BiomeMapLoad_KeepPlayer",
+    "args": [
+      {
+        "name": "filename",
+        "typ": "string",
+        "default": null
+      },
+      {
+        "name": "pixel_scenes",
+        "typ": "string",
+        "default": "\"data/biome/_pixel_scenes.xml\""
+      }
+    ],
+    "desc": "",
+    "rets": []
+  },
+  {
+    "fn_name": "GameIsIntroPlaying",
+    "args": [],
+    "desc": "",
+    "rets": [
+      {
+        "name": null,
+        "typ": "bool",
+        "optional": false,
+        "is_vec": false
+      }
+    ]
+  },
+  {
+    "fn_name": "GameGetIsGamepadConnected",
+    "args": [],
+    "desc": "",
+    "rets": [
+      {
+        "name": null,
+        "typ": "bool",
+        "optional": false,
+        "is_vec": false
+      }
+    ]
+  },
+  {
+    "fn_name": "GameGetWorldStateEntity",
+    "args": [],
+    "desc": "",
+    "rets": [
+      {
+        "name": "entity_id",
+        "typ": "entity_id",
+        "optional": false,
+        "is_vec": false
+      }
+    ]
+  },
+  {
+    "fn_name": "GameGetPlayerStatsEntity",
+    "args": [],
+    "desc": "",
+    "rets": [
+      {
+        "name": "entity_id",
+        "typ": "entity_id",
+        "optional": false,
+        "is_vec": false
+      }
+    ]
+  },
+  {
+    "fn_name": "GameGetOrbCountAllTime",
+    "args": [],
+    "desc": "",
+    "rets": [
+      {
+        "name": null,
+        "typ": "int",
+        "optional": false,
+        "is_vec": false
+      }
+    ]
+  },
+  {
+    "fn_name": "GameGetOrbCountThisRun",
+    "args": [],
+    "desc": "",
+    "rets": [
+      {
+        "name": null,
+        "typ": "int",
+        "optional": false,
+        "is_vec": false
+      }
+    ]
+  },
+  {
+    "fn_name": "GameGetOrbCollectedThisRun",
+    "args": [
+      {
+        "name": "orb_id_zero_based",
+        "typ": "int",
+        "default": null
+      }
+    ],
+    "desc": "",
+    "rets": [
+      {
+        "name": null,
+        "typ": "bool",
+        "optional": false,
+        "is_vec": false
+      }
+    ]
+  },
+  {
+    "fn_name": "GameGetOrbCollectedAllTime",
+    "args": [
+      {
+        "name": "orb_id_zero_based",
+        "typ": "int",
+        "default": null
+      }
+    ],
+    "desc": "",
+    "rets": [
+      {
+        "name": null,
+        "typ": "bool",
+        "optional": false,
+        "is_vec": false
+      }
+    ]
+  },
+  {
+    "fn_name": "GameClearOrbsFoundThisRun",
+    "args": [],
+    "desc": "",
+    "rets": []
+  },
+  {
+    "fn_name": "GameGetOrbCountTotal",
+    "args": [],
+    "desc": "",
+    "rets": [
+      {
+        "name": null,
+        "typ": "int",
+        "optional": false,
+        "is_vec": false
+      }
+    ]
+  },
+  {
+    "fn_name": "CellFactory_GetName",
+    "args": [
+      {
+        "name": "material_id",
+        "typ": "int",
+        "default": null
+      }
+    ],
+    "desc": "",
+    "rets": [
+      {
+        "name": null,
+        "typ": "string",
+        "optional": false,
+        "is_vec": false
+      }
+    ]
+  },
+  {
+    "fn_name": "CellFactory_GetType",
+    "args": [
+      {
+        "name": "material_name",
+        "typ": "string",
+        "default": null
+      }
+    ],
+    "desc": "",
+    "rets": [
+      {
+        "name": null,
+        "typ": "int",
+        "optional": false,
+        "is_vec": false
+      }
+    ]
+  },
+  {
+    "fn_name": "CellFactory_GetUIName",
+    "args": [
+      {
+        "name": "material_id",
+        "typ": "int",
+        "default": null
+      }
+    ],
+    "desc": "",
+    "rets": [
+      {
+        "name": null,
+        "typ": "string",
+        "optional": false,
+        "is_vec": false
+      }
+    ]
+  },
+  {
+    "fn_name": "CellFactory_GetAllLiquids",
+    "args": [
+      {
+        "name": "include_statics",
+        "typ": "bool",
+        "default": "true"
+      },
+      {
+        "name": "include_particle_fx_materials",
+        "typ": "bool",
+        "default": "false"
+      }
+    ],
+    "desc": "",
+    "rets": [
+      {
+        "name": null,
+        "typ": "string",
+        "optional": false,
+        "is_vec": true
+      }
+    ]
+  },
+  {
+    "fn_name": "CellFactory_GetAllSands",
+    "args": [
+      {
+        "name": "include_statics",
+        "typ": "bool",
+        "default": "true"
+      },
+      {
+        "name": "include_particle_fx_materials",
+        "typ": "bool",
+        "default": "false"
+      }
+    ],
+    "desc": "",
+    "rets": [
+      {
+        "name": null,
+        "typ": "string",
+        "optional": false,
+        "is_vec": true
+      }
+    ]
+  },
+  {
+    "fn_name": "CellFactory_GetAllGases",
+    "args": [
+      {
+        "name": "include_statics",
+        "typ": "bool",
+        "default": "true"
+      },
+      {
+        "name": "include_particle_fx_materials",
+        "typ": "bool",
+        "default": "false"
+      }
+    ],
+    "desc": "",
+    "rets": [
+      {
+        "name": null,
+        "typ": "string",
+        "optional": false,
+        "is_vec": true
+      }
+    ]
+  },
+  {
+    "fn_name": "CellFactory_GetAllFires",
+    "args": [
+      {
+        "name": "include_statics",
+        "typ": "bool",
+        "default": "true"
+      },
+      {
+        "name": "include_particle_fx_materials",
+        "typ": "bool",
+        "default": "false"
+      }
+    ],
+    "desc": "",
+    "rets": [
+      {
+        "name": null,
+        "typ": "string",
+        "optional": false,
+        "is_vec": true
+      }
+    ]
+  },
+  {
+    "fn_name": "CellFactory_GetAllSolids",
+    "args": [
+      {
+        "name": "include_statics",
+        "typ": "bool",
+        "default": "true"
+      },
+      {
+        "name": "include_particle_fx_materials",
+        "typ": "bool",
+        "default": "false"
+      }
+    ],
+    "desc": "",
+    "rets": [
+      {
+        "name": null,
+        "typ": "string",
+        "optional": false,
+        "is_vec": true
+      }
+    ]
+  },
+  {
+    "fn_name": "CellFactory_GetTags",
+    "args": [
+      {
+        "name": "material_id",
+        "typ": "int",
+        "default": null
+      }
+    ],
+    "desc": "",
+    "rets": [
+      {
+        "name": null,
+        "typ": "string",
+        "optional": false,
+        "is_vec": true
+      }
+    ]
+  },
+  {
+    "fn_name": "CellFactory_HasTag",
+    "args": [
+      {
+        "name": "material_id",
+        "typ": "int",
+        "default": null
+      },
+      {
+        "name": "tag",
+        "typ": "string",
+        "default": null
+      }
+    ],
+    "desc": "",
+    "rets": [
+      {
+        "name": null,
+        "typ": "bool",
+        "optional": false,
+        "is_vec": true
+      }
+    ]
+  },
+  {
+    "fn_name": "GameGetCameraPos",
+    "args": [],
+    "desc": "",
+    "rets": [
+      {
+        "name": "x",
+        "typ": "number",
+        "optional": false,
+        "is_vec": false
+      },
+      {
+        "name": "y",
+        "typ": "number",
+        "optional": false,
+        "is_vec": false
+      }
+    ]
+  },
+  {
+    "fn_name": "GameSetCameraPos",
+    "args": [
+      {
+        "name": "x",
+        "typ": "number",
+        "default": null
+      },
+      {
+        "name": "y",
+        "typ": "number",
+        "default": null
+      }
+    ],
+    "desc": "",
+    "rets": []
+  },
+  {
+    "fn_name": "GameSetCameraFree",
+    "args": [
+      {
+        "name": "is_free",
+        "typ": "bool",
+        "default": null
+      }
+    ],
+    "desc": "",
+    "rets": []
+  },
+  {
+    "fn_name": "GameGetCameraBounds",
+    "args": [],
+    "desc": "",
+    "rets": [
+      {
+        "name": "x",
+        "typ": "number",
+        "optional": false,
+        "is_vec": false
+      },
+      {
+        "name": "y",
+        "typ": "number",
+        "optional": false,
+        "is_vec": false
+      },
+      {
+        "name": "w",
+        "typ": "number",
+        "optional": false,
+        "is_vec": false
+      },
+      {
+        "name": "h",
+        "typ": "number",
+        "optional": false,
+        "is_vec": false
+      }
+    ]
+  },
+  {
+    "fn_name": "GameRegenItemAction",
+    "args": [
+      {
+        "name": "entity_id",
+        "typ": "entity_id",
+        "default": null
+      }
+    ],
+    "desc": "",
+    "rets": []
+  },
+  {
+    "fn_name": "GameRegenItemActionsInContainer",
+    "args": [
+      {
+        "name": "entity_id",
+        "typ": "entity_id",
+        "default": null
+      }
+    ],
+    "desc": "",
+    "rets": []
+  },
+  {
+    "fn_name": "GameRegenItemActionsInPlayer",
+    "args": [
+      {
+        "name": "entity_id",
+        "typ": "entity_id",
+        "default": null
+      }
+    ],
+    "desc": "",
+    "rets": []
+  },
+  {
+    "fn_name": "GameKillInventoryItem",
+    "args": [
+      {
+        "name": "inventory_owner_entity_id",
+        "typ": "int",
+        "default": null
+      },
+      {
+        "name": "item_entity_id",
+        "typ": "int",
+        "default": null
+      }
+    ],
+    "desc": "",
+    "rets": []
+  },
+  {
+    "fn_name": "GamePickUpInventoryItem",
+    "args": [
+      {
+        "name": "who_picks_up_entity_id",
+        "typ": "int",
+        "default": null
+      },
+      {
+        "name": "item_entity_id",
+        "typ": "int",
+        "default": null
+      },
+      {
+        "name": "do_pick_up_effects",
+        "typ": "bool",
+        "default": "true"
+      }
+    ],
+    "desc": "",
+    "rets": []
+  },
+  {
+    "fn_name": "GameGetAllInventoryItems",
+    "args": [
+      {
+        "name": "entity_id",
+        "typ": "entity_id",
+        "default": null
+      }
+    ],
+    "desc": "",
+    "rets": [
+      {
+        "name": null,
+        "typ": "entity_id",
+        "optional": true,
+        "is_vec": true
+      }
+    ]
+  },
+  {
+    "fn_name": "GameDropAllItems",
+    "args": [
+      {
+        "name": "entity_id",
+        "typ": "entity_id",
+        "default": null
+      }
+    ],
+    "desc": "",
+    "rets": []
+  },
+  {
+    "fn_name": "GameDropPlayerInventoryItems",
+    "args": [
+      {
+        "name": "entity_id",
+        "typ": "entity_id",
+        "default": null
+      }
+    ],
+    "desc": "",
+    "rets": []
+  },
+  {
+    "fn_name": "GameDestroyInventoryItems",
+    "args": [
+      {
+        "name": "entity_id",
+        "typ": "entity_id",
+        "default": null
+      }
+    ],
+    "desc": "",
+    "rets": []
+  },
+  {
+    "fn_name": "GameIsInventoryOpen",
+    "args": [],
+    "desc": "",
+    "rets": [
+      {
+        "name": null,
+        "typ": "bool",
+        "optional": false,
+        "is_vec": false
+      }
+    ]
+  },
+  {
+    "fn_name": "GameTriggerGameOver",
+    "args": [],
+    "desc": "",
+    "rets": []
+  },
+  {
+    "fn_name": "LoadBackgroundSprite",
+    "args": [
+      {
+        "name": "background_file",
+        "typ": "string",
+        "default": null
+      },
+      {
+        "name": "x",
+        "typ": "number",
+        "default": null
+      },
+      {
+        "name": "y",
+        "typ": "number",
+        "default": null
+      },
+      {
+        "name": "background_z_index",
+        "typ": "number",
+        "default": "40.0"
+      },
+      {
+        "name": "check_biome_corners",
+        "typ": "bool",
+        "default": "false"
+      }
+    ],
+    "desc": "",
+    "rets": []
+  },
+  {
+    "fn_name": "RemovePixelSceneBackgroundSprites",
+    "args": [
+      {
+        "name": "x_min",
+        "typ": "number",
+        "default": null
+      },
+      {
+        "name": "y_min",
+        "typ": "number",
+        "default": null
+      },
+      {
+        "name": "x_max",
+        "typ": "number",
+        "default": null
+      },
+      {
+        "name": "y_max",
+        "typ": "number",
+        "default": null
+      }
+    ],
+    "desc": "",
+    "rets": []
+  },
+  {
+    "fn_name": "GameCreateCosmeticParticle",
+    "args": [
+      {
+        "name": "material_name",
+        "typ": "string",
+        "default": null
+      },
+      {
+        "name": "x",
+        "typ": "number",
+        "default": null
+      },
+      {
+        "name": "y",
+        "typ": "number",
+        "default": null
+      },
+      {
+        "name": "how_many",
+        "typ": "int",
+        "default": null
+      },
+      {
+        "name": "xvel",
+        "typ": "number",
+        "default": null
+      },
+      {
+        "name": "yvel",
+        "typ": "number",
+        "default": null
+      },
+      {
+        "name": "color",
+        "typ": "color",
+        "default": "0"
+      },
+      {
+        "name": "lifetime_min",
+        "typ": "number",
+        "default": "5.0"
+      },
+      {
+        "name": "lifetime_max",
+        "typ": "number",
+        "default": "10"
+      },
+      {
+        "name": "force_create",
+        "typ": "bool",
+        "default": "true"
+      },
+      {
+        "name": "draw_front",
+        "typ": "bool",
+        "default": "false"
+      },
+      {
+        "name": "collide_with_grid",
+        "typ": "bool",
+        "default": "true"
+      },
+      {
+        "name": "randomize_velocity",
+        "typ": "bool",
+        "default": "true"
+      },
+      {
+        "name": "gravity_x",
+        "typ": "number",
+        "default": "0"
+      },
+      {
+        "name": "gravity_y",
+        "typ": "number",
+        "default": "100.0"
+      }
+    ],
+    "desc": "",
+    "rets": []
+  },
+  {
+    "fn_name": "GameCreateParticle",
+    "args": [
+      {
+        "name": "material_name",
+        "typ": "string",
+        "default": null
+      },
+      {
+        "name": "x",
+        "typ": "number",
+        "default": null
+      },
+      {
+        "name": "y",
+        "typ": "number",
+        "default": null
+      },
+      {
+        "name": "how_many",
+        "typ": "int",
+        "default": null
+      },
+      {
+        "name": "xvel",
+        "typ": "number",
+        "default": null
+      },
+      {
+        "name": "yvel",
+        "typ": "number",
+        "default": null
+      },
+      {
+        "name": "just_visual",
+        "typ": "bool",
+        "default": null
+      },
+      {
+        "name": "draw_as_long",
+        "typ": "bool",
+        "default": "false"
+      },
+      {
+        "name": "randomize_velocity",
+        "typ": "bool",
+        "default": "true"
+      }
+    ],
+    "desc": "",
+    "rets": []
+  },
+  {
+    "fn_name": "GameCreateSpriteForXFrames",
+    "args": [
+      {
+        "name": "filename",
+        "typ": "string",
+        "default": null
+      },
+      {
+        "name": "x",
+        "typ": "number",
+        "default": null
+      },
+      {
+        "name": "y",
+        "typ": "number",
+        "default": null
+      },
+      {
+        "name": "centered",
+        "typ": "bool",
+        "default": "true"
+      },
+      {
+        "name": "sprite_offset_x",
+        "typ": "number",
+        "default": "0"
+      },
+      {
+        "name": "sprite_offset_y",
+        "typ": "number",
+        "default": "0"
+      },
+      {
+        "name": "frames",
+        "typ": "int",
+        "default": "1"
+      },
+      {
+        "name": "emissive",
+        "typ": "bool",
+        "default": "false"
+      }
+    ],
+    "desc": "",
+    "rets": []
+  },
+  {
+    "fn_name": "GameShootProjectile",
+    "args": [
+      {
+        "name": "shooter_entity",
+        "typ": "int",
+        "default": null
+      },
+      {
+        "name": "x",
+        "typ": "number",
+        "default": null
+      },
+      {
+        "name": "y",
+        "typ": "number",
+        "default": null
+      },
+      {
+        "name": "target_x",
+        "typ": "number",
+        "default": null
+      },
+      {
+        "name": "target_y",
+        "typ": "number",
+        "default": null
+      },
+      {
+        "name": "projectile_entity",
+        "typ": "int",
+        "default": null
+      },
+      {
+        "name": "send_message",
+        "typ": "bool",
+        "default": "true"
+      },
+      {
+        "name": "verlet_parent_entity",
+        "typ": "int",
+        "default": "0"
+      }
+    ],
+    "desc": "",
+    "rets": []
+  },
+  {
+    "fn_name": "EntityInflictDamage",
+    "args": [
+      {
+        "name": "entity",
+        "typ": "int",
+        "default": null
+      },
+      {
+        "name": "amount",
+        "typ": "number",
+        "default": null
+      },
+      {
+        "name": "damage_type",
+        "typ": "string",
+        "default": null
+      },
+      {
+        "name": "description",
+        "typ": "string",
+        "default": null
+      },
+      {
+        "name": "ragdoll_fx",
+        "typ": "string",
+        "default": null
+      },
+      {
+        "name": "impulse_x",
+        "typ": "number",
+        "default": null
+      },
+      {
+        "name": "impulse_y",
+        "typ": "number",
+        "default": null
+      },
+      {
+        "name": "entity_who_is_responsible",
+        "typ": "int",
+        "default": "0"
+      },
+      {
+        "name": "world_pos_x",
+        "typ": "number",
+        "default": "entity_x"
+      },
+      {
+        "name": "world_pos_y",
+        "typ": "number",
+        "default": "entity_y"
+      },
+      {
+        "name": "knockback_force",
+        "typ": "number",
+        "default": "0"
+      }
+    ],
+    "desc": "",
+    "rets": []
+  },
+  {
+    "fn_name": "EntityIngestMaterial",
+    "args": [
+      {
+        "name": "entity",
+        "typ": "int",
+        "default": null
+      },
+      {
+        "name": "material_type",
+        "typ": "number",
+        "default": null
+      },
+      {
+        "name": "amount",
+        "typ": "number",
+        "default": null
+      }
+    ],
+    "desc": "",
+    "rets": []
+  },
+  {
+    "fn_name": "EntityRemoveIngestionStatusEffect",
+    "args": [
+      {
+        "name": "entity",
+        "typ": "int",
+        "default": null
+      },
+      {
+        "name": "status_type_id",
+        "typ": "string",
+        "default": null
+      }
+    ],
+    "desc": "",
+    "rets": []
+  },
+  {
+    "fn_name": "EntityRemoveStainStatusEffect",
+    "args": [
+      {
+        "name": "entity",
+        "typ": "int",
+        "default": null
+      },
+      {
+        "name": "status_type_id",
+        "typ": "string",
+        "default": null
+      },
+      {
+        "name": "status_cooldown",
+        "typ": "int",
+        "default": "0"
+      }
+    ],
+    "desc": "",
+    "rets": []
+  },
+  {
+    "fn_name": "EntityAddRandomStains",
+    "args": [
+      {
+        "name": "entity",
+        "typ": "int",
+        "default": null
+      },
+      {
+        "name": "material_type",
+        "typ": "number",
+        "default": null
+      },
+      {
+        "name": "amount",
+        "typ": "number",
+        "default": null
+      }
+    ],
+    "desc": "",
+    "rets": []
+  },
+  {
+    "fn_name": "EntitySetDamageFromMaterial",
+    "args": [
+      {
+        "name": "entity",
+        "typ": "int",
+        "default": null
+      },
+      {
+        "name": "material_name",
+        "typ": "string",
+        "default": null
+      },
+      {
+        "name": "damage",
+        "typ": "number",
+        "default": null
+      }
+    ],
+    "desc": "",
+    "rets": []
+  },
+  {
+    "fn_name": "EntityRefreshSprite",
+    "args": [
+      {
+        "name": "entity",
+        "typ": "int",
+        "default": null
+      },
+      {
+        "name": "sprite_component",
+        "typ": "int",
+        "default": null
+      }
+    ],
+    "desc": "",
+    "rets": []
+  },
+  {
+    "fn_name": "EntityGetWandCapacity",
+    "args": [
+      {
+        "name": "entity",
+        "typ": "int",
+        "default": null
+      }
+    ],
+    "desc": "",
+    "rets": [
+      {
+        "name": null,
+        "typ": "int",
+        "optional": false,
+        "is_vec": false
+      }
+    ]
+  },
+  {
+    "fn_name": "EntityGetHotspot",
+    "args": [
+      {
+        "name": "entity",
+        "typ": "int",
+        "default": null
+      },
+      {
+        "name": "hotspot_tag",
+        "typ": "string",
+        "default": null
+      },
+      {
+        "name": "transformed",
+        "typ": "bool",
+        "default": null
+      },
+      {
+        "name": "include_disabled_components",
+        "typ": "bool",
+        "default": "false"
+      }
+    ],
+    "desc": "",
+    "rets": [
+      {
+        "name": "x",
+        "typ": "number",
+        "optional": false,
+        "is_vec": false
+      },
+      {
+        "name": "y",
+        "typ": "number",
+        "optional": false,
+        "is_vec": false
+      }
+    ]
+  },
+  {
+    "fn_name": "GamePlayAnimation",
+    "args": [
+      {
+        "name": "entity_id",
+        "typ": "entity_id",
+        "default": null
+      },
+      {
+        "name": "name",
+        "typ": "string",
+        "default": null
+      },
+      {
+        "name": "priority",
+        "typ": "int",
+        "default": null
+      },
+      {
+        "name": "followup_name",
+        "typ": "string",
+        "default": "\"\""
+      },
+      {
+        "name": "followup_priority",
+        "typ": "int",
+        "default": "0"
+      }
+    ],
+    "desc": "",
+    "rets": []
+  },
+  {
+    "fn_name": "GameGetVelocityCompVelocity",
+    "args": [
+      {
+        "name": "entity_id",
+        "typ": "entity_id",
+        "default": null
+      }
+    ],
+    "desc": "",
+    "rets": [
+      {
+        "name": "x",
+        "typ": "number",
+        "optional": false,
+        "is_vec": false
+      },
+      {
+        "name": "y",
+        "typ": "number",
+        "optional": false,
+        "is_vec": false
+      }
+    ]
+  },
+  {
+    "fn_name": "GameGetGameEffect",
+    "args": [
+      {
+        "name": "entity_id",
+        "typ": "entity_id",
+        "default": null
+      },
+      {
+        "name": "game_effect_name",
+        "typ": "string",
+        "default": null
+      }
+    ],
+    "desc": "",
+    "rets": [
+      {
+        "name": "component_id",
+        "typ": "component_id",
+        "optional": false,
+        "is_vec": false
+      }
+    ]
+  },
+  {
+    "fn_name": "GameGetGameEffectCount",
+    "args": [
+      {
+        "name": "entity_id",
+        "typ": "entity_id",
+        "default": null
+      },
+      {
+        "name": "game_effect_name",
+        "typ": "string",
+        "default": null
+      }
+    ],
+    "desc": "",
+    "rets": [
+      {
+        "name": null,
+        "typ": "int",
+        "optional": false,
+        "is_vec": false
+      }
+    ]
+  },
+  {
+    "fn_name": "LoadGameEffectEntityTo",
+    "args": [
+      {
+        "name": "entity_id",
+        "typ": "entity_id",
+        "default": null
+      },
+      {
+        "name": "game_effect_entity_file",
+        "typ": "string",
+        "default": null
+      }
+    ],
+    "desc": "",
+    "rets": [
+      {
+        "name": "effect_entity_id",
+        "typ": "int",
+        "optional": false,
+        "is_vec": false
+      }
+    ]
+  },
+  {
+    "fn_name": "GetGameEffectLoadTo",
+    "args": [
+      {
+        "name": "entity_id",
+        "typ": "entity_id",
+        "default": null
+      },
+      {
+        "name": "game_effect_name",
+        "typ": "string",
+        "default": null
+      },
+      {
+        "name": "always_load_new",
+        "typ": "bool",
+        "default": null
+      }
+    ],
+    "desc": "",
+    "rets": [
+      {
+        "name": "effect_component_id",
+        "typ": "int",
+        "optional": false,
+        "is_vec": false
+      },
+      {
+        "name": "effect_entity_id",
+        "typ": "int",
+        "optional": false,
+        "is_vec": false
+      }
+    ]
+  },
+  {
+    "fn_name": "PolymorphTableAddEntity",
+    "args": [
+      {
+        "name": "entity_xml",
+        "typ": "string",
+        "default": null
+      },
+      {
+        "name": "is_rare",
+        "typ": "bool",
+        "default": "false"
+      },
+      {
+        "name": "add_only_one_copy",
+        "typ": "bool",
+        "default": "true"
+      }
+    ],
+    "desc": "",
+    "rets": []
+  },
+  {
+    "fn_name": "PolymorphTableRemoveEntity",
+    "args": [
+      {
+        "name": "entity_xml",
+        "typ": "string",
+        "default": null
+      },
+      {
+        "name": "from_common_table",
+        "typ": "bool",
+        "default": "true"
+      },
+      {
+        "name": "from_rare_table",
+        "typ": "bool",
+        "default": "true"
+      }
+    ],
+    "desc": "",
+    "rets": []
+  },
+  {
+    "fn_name": "PolymorphTableGet",
+    "args": [],
+    "desc": "",
+    "rets": [
+      {
+        "name": null,
+        "typ": "string",
+        "optional": false,
+        "is_vec": true
+      }
+    ]
+  },
+  {
+    "fn_name": "PolymorphTableSet",
+    "args": [],
+    "desc": "",
+    "rets": []
+  },
+  {
+    "fn_name": "SetPlayerSpawnLocation",
+    "args": [
+      {
+        "name": "x",
+        "typ": "number",
+        "default": null
+      },
+      {
+        "name": "y",
+        "typ": "number",
+        "default": null
+      }
+    ],
+    "desc": "",
+    "rets": []
+  },
+  {
+    "fn_name": "UnlockItem",
+    "args": [
+      {
+        "name": "action_id",
+        "typ": "string",
+        "default": null
+      }
+    ],
+    "desc": "",
+    "rets": []
+  },
+  {
+    "fn_name": "GameGetPotionColorUint",
+    "args": [
+      {
+        "name": "entity_id",
+        "typ": "entity_id",
+        "default": null
+      }
+    ],
+    "desc": "",
+    "rets": [
+      {
+        "name": null,
+        "typ": "color",
+        "optional": false,
+        "is_vec": false
+      }
+    ]
+  },
+  {
+    "fn_name": "Raytrace",
+    "args": [
+      {
+        "name": "x1",
+        "typ": "number",
+        "default": null
+      },
+      {
+        "name": "y1",
+        "typ": "number",
+        "default": null
+      },
+      {
+        "name": "x2",
+        "typ": "number",
+        "default": null
+      },
+      {
+        "name": "y2",
+        "typ": "number",
+        "default": null
+      }
+    ],
+    "desc": "",
+    "rets": [
+      {
+        "name": "did_hit",
+        "typ": "bool",
+        "optional": false,
+        "is_vec": false
+      },
+      {
+        "name": "hit_x",
+        "typ": "number",
+        "optional": false,
+        "is_vec": false
+      },
+      {
+        "name": "hit_y",
+        "typ": "number",
+        "optional": false,
+        "is_vec": false
+      }
+    ]
+  },
+  {
+    "fn_name": "RaytraceSurfaces",
+    "args": [
+      {
+        "name": "x1",
+        "typ": "number",
+        "default": null
+      },
+      {
+        "name": "y1",
+        "typ": "number",
+        "default": null
+      },
+      {
+        "name": "x2",
+        "typ": "number",
+        "default": null
+      },
+      {
+        "name": "y2",
+        "typ": "number",
+        "default": null
+      }
+    ],
+    "desc": "",
+    "rets": [
+      {
+        "name": "did_hit",
+        "typ": "bool",
+        "optional": false,
+        "is_vec": false
+      },
+      {
+        "name": "hit_x",
+        "typ": "number",
+        "optional": false,
+        "is_vec": false
+      },
+      {
+        "name": "hit_y",
+        "typ": "number",
+        "optional": false,
+        "is_vec": false
+      }
+    ]
+  },
+  {
+    "fn_name": "RaytraceSurfacesAndLiquiform",
+    "args": [
+      {
+        "name": "x1",
+        "typ": "number",
+        "default": null
+      },
+      {
+        "name": "y1",
+        "typ": "number",
+        "default": null
+      },
+      {
+        "name": "x2",
+        "typ": "number",
+        "default": null
+      },
+      {
+        "name": "y2",
+        "typ": "number",
+        "default": null
+      }
+    ],
+    "desc": "",
+    "rets": [
+      {
+        "name": "did_hit",
+        "typ": "bool",
+        "optional": false,
+        "is_vec": false
+      },
+      {
+        "name": "hit_x",
+        "typ": "number",
+        "optional": false,
+        "is_vec": false
+      },
+      {
+        "name": "hit_y",
+        "typ": "number",
+        "optional": false,
+        "is_vec": false
+      }
+    ]
+  },
+  {
+    "fn_name": "RaytracePlatforms",
+    "args": [
+      {
+        "name": "x1",
+        "typ": "number",
+        "default": null
+      },
+      {
+        "name": "y1",
+        "typ": "number",
+        "default": null
+      },
+      {
+        "name": "x2",
+        "typ": "number",
+        "default": null
+      },
+      {
+        "name": "y2",
+        "typ": "number",
+        "default": null
+      }
+    ],
+    "desc": "",
+    "rets": [
+      {
+        "name": "did_hit",
+        "typ": "bool",
+        "optional": false,
+        "is_vec": false
+      },
+      {
+        "name": "hit_x",
+        "typ": "number",
+        "optional": false,
+        "is_vec": false
+      },
+      {
+        "name": "hit_y",
+        "typ": "number",
+        "optional": false,
+        "is_vec": false
+      }
+    ]
+  },
+  {
+    "fn_name": "FindFreePositionForBody",
+    "args": [
+      {
+        "name": "ideal_pos_x",
+        "typ": "number",
+        "default": null
+      },
+      {
+        "name": "idea_pos_y",
+        "typ": "number",
+        "default": null
+      },
+      {
+        "name": "velocity_x",
+        "typ": "number",
+        "default": null
+      },
+      {
+        "name": "velocity_y",
+        "typ": "number",
+        "default": null
+      },
+      {
+        "name": "body_radius",
+        "typ": "number",
+        "default": null
+      }
+    ],
+    "desc": "",
+    "rets": [
+      {
+        "name": "x",
+        "typ": "number",
+        "optional": false,
+        "is_vec": false
+      },
+      {
+        "name": "y",
+        "typ": "number",
+        "optional": false,
+        "is_vec": false
+      }
+    ]
+  },
+  {
+    "fn_name": "GetSurfaceNormal",
+    "args": [
+      {
+        "name": "pos_x",
+        "typ": "number",
+        "default": null
+      },
+      {
+        "name": "pos_y",
+        "typ": "number",
+        "default": null
+      },
+      {
+        "name": "ray_length",
+        "typ": "number",
+        "default": null
+      },
+      {
+        "name": "ray_count",
+        "typ": "int",
+        "default": null
+      }
+    ],
+    "desc": "",
+    "rets": [
+      {
+        "name": "found_normal",
+        "typ": "bool",
+        "optional": false,
+        "is_vec": false
+      },
+      {
+        "name": "normal_x",
+        "typ": "number",
+        "optional": false,
+        "is_vec": false
+      },
+      {
+        "name": "normal_y",
+        "typ": "number",
+        "optional": false,
+        "is_vec": false
+      },
+      {
+        "name": "approximate_distance_from_surface",
+        "typ": "number",
+        "optional": false,
+        "is_vec": false
+      }
+    ]
+  },
+  {
+    "fn_name": "GameGetSkyVisibility",
+    "args": [
+      {
+        "name": "pos_x",
+        "typ": "number",
+        "default": null
+      },
+      {
+        "name": "pos_y",
+        "typ": "number",
+        "default": null
+      }
+    ],
+    "desc": "",
+    "rets": [
+      {
+        "name": "sky",
+        "typ": "number",
+        "optional": false,
+        "is_vec": false
+      }
+    ]
+  },
+  {
+    "fn_name": "GameGetFogOfWar",
+    "args": [
+      {
+        "name": "pos_x",
+        "typ": "number",
+        "default": null
+      },
+      {
+        "name": "pos_y",
+        "typ": "number",
+        "default": null
+      }
+    ],
+    "desc": "",
+    "rets": [
+      {
+        "name": "fog_of_war",
+        "typ": "int",
+        "optional": false,
+        "is_vec": false
+      }
+    ]
+  },
+  {
+    "fn_name": "GameGetFogOfWarBilinear",
+    "args": [
+      {
+        "name": "pos_x",
+        "typ": "number",
+        "default": null
+      },
+      {
+        "name": "pos_y",
+        "typ": "number",
+        "default": null
+      }
+    ],
+    "desc": "",
+    "rets": [
+      {
+        "name": "fog_of_war",
+        "typ": "int",
+        "optional": false,
+        "is_vec": false
+      }
+    ]
+  },
+  {
+    "fn_name": "GameSetFogOfWar",
+    "args": [
+      {
+        "name": "pos_x",
+        "typ": "number",
+        "default": null
+      },
+      {
+        "name": "pos_y",
+        "typ": "number",
+        "default": null
+      },
+      {
+        "name": "fog_of_war",
+        "typ": "int",
+        "default": null
+      }
+    ],
+    "desc": "",
+    "rets": [
+      {
+        "name": "pos_valid",
+        "typ": "bool",
+        "optional": false,
+        "is_vec": false
+      }
+    ]
+  },
+  {
+    "fn_name": "DoesWorldExistAt",
+    "args": [
+      {
+        "name": "min_x",
+        "typ": "int",
+        "default": null
+      },
+      {
+        "name": "min_y",
+        "typ": "int",
+        "default": null
+      },
+      {
+        "name": "max_x",
+        "typ": "int",
+        "default": null
+      },
+      {
+        "name": "max_y",
+        "typ": "int",
+        "default": null
+      }
+    ],
+    "desc": "",
+    "rets": [
+      {
+        "name": null,
+        "typ": "bool",
+        "optional": false,
+        "is_vec": false
+      }
+    ]
+  },
+  {
+    "fn_name": "StringToHerdId",
+    "args": [
+      {
+        "name": "herd_name",
+        "typ": "string",
+        "default": null
+      }
+    ],
+    "desc": "",
+    "rets": [
+      {
+        "name": null,
+        "typ": "int",
+        "optional": false,
+        "is_vec": false
+      }
+    ]
+  },
+  {
+    "fn_name": "HerdIdToString",
+    "args": [
+      {
+        "name": "herd_id",
+        "typ": "int",
+        "default": null
+      }
+    ],
+    "desc": "",
+    "rets": [
+      {
+        "name": null,
+        "typ": "string",
+        "optional": false,
+        "is_vec": false
+      }
+    ]
+  },
+  {
+    "fn_name": "GetHerdRelation",
+    "args": [
+      {
+        "name": "herd_id_a",
+        "typ": "int",
+        "default": null
+      },
+      {
+        "name": "herd_id_b",
+        "typ": "int",
+        "default": null
+      }
+    ],
+    "desc": "",
+    "rets": [
+      {
+        "name": null,
+        "typ": "number",
+        "optional": false,
+        "is_vec": false
+      }
+    ]
+  },
+  {
+    "fn_name": "EntityGetHerdRelation",
+    "args": [
+      {
+        "name": "entity_a",
+        "typ": "int",
+        "default": null
+      },
+      {
+        "name": "entity_b",
+        "typ": "int",
+        "default": null
+      }
+    ],
+    "desc": "",
+    "rets": [
+      {
+        "name": null,
+        "typ": "number",
+        "optional": false,
+        "is_vec": false
+      }
+    ]
+  },
+  {
+    "fn_name": "EntityGetHerdRelationSafe",
+    "args": [
+      {
+        "name": "entity_a",
+        "typ": "int",
+        "default": null
+      },
+      {
+        "name": "entity_b",
+        "typ": "int",
+        "default": null
+      }
+    ],
+    "desc": "",
+    "rets": [
+      {
+        "name": null,
+        "typ": "number",
+        "optional": false,
+        "is_vec": false
+      }
+    ]
+  },
+  {
+    "fn_name": "EntityGetClosestWormAttractor",
+    "args": [
+      {
+        "name": "pos_x",
+        "typ": "number",
+        "default": null
+      },
+      {
+        "name": "pos_y",
+        "typ": "number",
+        "default": null
+      }
+    ],
+    "desc": "",
+    "rets": [
+      {
+        "name": "entity_id",
+        "typ": "entity_id",
+        "optional": false,
+        "is_vec": false
+      },
+      {
+        "name": " pos_x",
+        "typ": "number",
+        "optional": false,
+        "is_vec": false
+      },
+      {
+        "name": " pos_y",
+        "typ": "number",
+        "optional": false,
+        "is_vec": false
+      }
+    ]
+  },
+  {
+    "fn_name": "EntityGetClosestWormDetractor",
+    "args": [
+      {
+        "name": "pos_x",
+        "typ": "number",
+        "default": null
+      },
+      {
+        "name": "pos_y",
+        "typ": "number",
+        "default": null
+      }
+    ],
+    "desc": "",
+    "rets": [
+      {
+        "name": "entity_id",
+        "typ": "entity_id",
+        "optional": false,
+        "is_vec": false
+      },
+      {
+        "name": " pos_x",
+        "typ": "number",
+        "optional": false,
+        "is_vec": false
+      },
+      {
+        "name": " pos_y",
+        "typ": "number",
+        "optional": false,
+        "is_vec": false
+      },
+      {
+        "name": " radius",
+        "typ": "number",
+        "optional": false,
+        "is_vec": false
+      }
+    ]
+  },
+  {
+    "fn_name": "GamePrint",
+    "args": [
+      {
+        "name": "log_line",
+        "typ": "string",
+        "default": null
+      }
+    ],
+    "desc": "",
+    "rets": []
+  },
+  {
+    "fn_name": "GamePrintImportant",
+    "args": [
+      {
+        "name": "title",
+        "typ": "string",
+        "default": null
+      },
+      {
+        "name": "description",
+        "typ": "string",
+        "default": "\"\""
+      },
+      {
+        "name": "ui_custom_decoration_file",
+        "typ": "string",
+        "default": "\"\""
+      }
+    ],
+    "desc": "",
+    "rets": []
+  },
+  {
+    "fn_name": "DEBUG_GetMouseWorld",
+    "args": [],
+    "desc": "",
+    "rets": [
+      {
+        "name": "x",
+        "typ": "number",
+        "optional": false,
+        "is_vec": false
+      },
+      {
+        "name": "y",
+        "typ": "number",
+        "optional": false,
+        "is_vec": false
+      }
+    ]
+  },
+  {
+    "fn_name": "DEBUG_MARK",
+    "args": [
+      {
+        "name": "x",
+        "typ": "number",
+        "default": null
+      },
+      {
+        "name": "y",
+        "typ": "number",
+        "default": null
+      },
+      {
+        "name": "message",
+        "typ": "string",
+        "default": "\"\""
+      },
+      {
+        "name": "color_r",
+        "typ": "number",
+        "default": "1"
+      },
+      {
+        "name": "color_g",
+        "typ": "number",
+        "default": "0"
+      },
+      {
+        "name": "color_b",
+        "typ": "number",
+        "default": "0"
+      }
+    ],
+    "desc": "",
+    "rets": []
+  },
+  {
+    "fn_name": "GameGetFrameNum",
+    "args": [],
+    "desc": "",
+    "rets": [
+      {
+        "name": null,
+        "typ": "int",
+        "optional": false,
+        "is_vec": false
+      }
+    ]
+  },
+  {
+    "fn_name": "GameGetRealWorldTimeSinceStarted",
+    "args": [],
+    "desc": "",
+    "rets": [
+      {
+        "name": null,
+        "typ": "number",
+        "optional": false,
+        "is_vec": false
+      }
+    ]
+  },
+  {
+    "fn_name": "InputIsKeyDown",
+    "args": [
+      {
+        "name": "key_code",
+        "typ": "int",
+        "default": null
+      }
+    ],
+    "desc": "",
+    "rets": [
+      {
+        "name": null,
+        "typ": "bool",
+        "optional": false,
+        "is_vec": false
+      }
+    ]
+  },
+  {
+    "fn_name": "InputIsKeyJustDown",
+    "args": [
+      {
+        "name": "key_code",
+        "typ": "int",
+        "default": null
+      }
+    ],
+    "desc": "",
+    "rets": [
+      {
+        "name": null,
+        "typ": "bool",
+        "optional": false,
+        "is_vec": false
+      }
+    ]
+  },
+  {
+    "fn_name": "InputIsKeyJustUp",
+    "args": [
+      {
+        "name": "key_code",
+        "typ": "int",
+        "default": null
+      }
+    ],
+    "desc": "",
+    "rets": [
+      {
+        "name": null,
+        "typ": "bool",
+        "optional": false,
+        "is_vec": false
+      }
+    ]
+  },
+  {
+    "fn_name": "InputGetMousePosOnScreen",
+    "args": [],
+    "desc": "",
+    "rets": [
+      {
+        "name": "x",
+        "typ": "number",
+        "optional": false,
+        "is_vec": false
+      },
+      {
+        "name": " y",
+        "typ": "number",
+        "optional": false,
+        "is_vec": false
+      }
+    ]
+  },
+  {
+    "fn_name": "InputIsMouseButtonDown",
+    "args": [
+      {
+        "name": "mouse_button",
+        "typ": "int",
+        "default": null
+      }
+    ],
+    "desc": "",
+    "rets": [
+      {
+        "name": null,
+        "typ": "bool",
+        "optional": false,
+        "is_vec": false
+      }
+    ]
+  },
+  {
+    "fn_name": "InputIsMouseButtonJustDown",
+    "args": [
+      {
+        "name": "mouse_button",
+        "typ": "int",
+        "default": null
+      }
+    ],
+    "desc": "",
+    "rets": [
+      {
+        "name": null,
+        "typ": "bool",
+        "optional": false,
+        "is_vec": false
+      }
+    ]
+  },
+  {
+    "fn_name": "InputIsMouseButtonJustUp",
+    "args": [
+      {
+        "name": "mouse_button",
+        "typ": "int",
+        "default": null
+      }
+    ],
+    "desc": "",
+    "rets": [
+      {
+        "name": null,
+        "typ": "bool",
+        "optional": false,
+        "is_vec": false
+      }
+    ]
+  },
+  {
+    "fn_name": "InputIsJoystickButtonDown",
+    "args": [
+      {
+        "name": "joystick_index",
+        "typ": "int",
+        "default": null
+      },
+      {
+        "name": "joystick_button",
+        "typ": "int",
+        "default": null
+      }
+    ],
+    "desc": "",
+    "rets": [
+      {
+        "name": null,
+        "typ": "bool",
+        "optional": false,
+        "is_vec": false
+      }
+    ]
+  },
+  {
+    "fn_name": "InputIsJoystickButtonJustDown",
+    "args": [
+      {
+        "name": "joystick_index",
+        "typ": "int",
+        "default": null
+      },
+      {
+        "name": "joystick_button",
+        "typ": "int",
+        "default": null
+      }
+    ],
+    "desc": "",
+    "rets": [
+      {
+        "name": null,
+        "typ": "bool",
+        "optional": false,
+        "is_vec": false
+      }
+    ]
+  },
+  {
+    "fn_name": "InputGetJoystickAnalogButton",
+    "args": [
+      {
+        "name": "joystick_index",
+        "typ": "int",
+        "default": null
+      },
+      {
+        "name": "analog_button_index",
+        "typ": "int",
+        "default": null
+      }
+    ],
+    "desc": "",
+    "rets": [
+      {
+        "name": null,
+        "typ": "number",
+        "optional": false,
+        "is_vec": false
+      }
+    ]
+  },
+  {
+    "fn_name": "InputIsJoystickConnected",
+    "args": [
+      {
+        "name": "joystick_index",
+        "typ": "int",
+        "default": null
+      }
+    ],
+    "desc": "",
+    "rets": [
+      {
+        "name": null,
+        "typ": "bool",
+        "optional": false,
+        "is_vec": false
+      }
+    ]
+  },
+  {
+    "fn_name": "IsPlayer",
+    "args": [
+      {
+        "name": "entity_id",
+        "typ": "entity_id",
+        "default": null
+      }
+    ],
+    "desc": "",
+    "rets": [
+      {
+        "name": null,
+        "typ": "bool",
+        "optional": false,
+        "is_vec": false
+      }
+    ]
+  },
+  {
+    "fn_name": "IsInvisible",
+    "args": [
+      {
+        "name": "entity_id",
+        "typ": "entity_id",
+        "default": null
+      }
+    ],
+    "desc": "",
+    "rets": [
+      {
+        "name": null,
+        "typ": "bool",
+        "optional": false,
+        "is_vec": false
+      }
+    ]
+  },
+  {
+    "fn_name": "GameIsDailyRun",
+    "args": [],
+    "desc": "",
+    "rets": [
+      {
+        "name": null,
+        "typ": "bool",
+        "optional": false,
+        "is_vec": false
+      }
+    ]
+  },
+  {
+    "fn_name": "GameIsDailyRunOrDailyPracticeRun",
+    "args": [],
+    "desc": "",
+    "rets": [
+      {
+        "name": null,
+        "typ": "bool",
+        "optional": false,
+        "is_vec": false
+      }
+    ]
+  },
+  {
+    "fn_name": "GameIsModeFullyDeterministic",
+    "args": [],
+    "desc": "",
+    "rets": [
+      {
+        "name": null,
+        "typ": "bool",
+        "optional": false,
+        "is_vec": false
+      }
+    ]
+  },
+  {
+    "fn_name": "GlobalsSetValue",
+    "args": [
+      {
+        "name": "key",
+        "typ": "string",
+        "default": null
+      },
+      {
+        "name": "value",
+        "typ": "string",
+        "default": null
+      }
+    ],
+    "desc": "",
+    "rets": []
+  },
+  {
+    "fn_name": "GlobalsGetValue",
+    "args": [
+      {
+        "name": "key",
+        "typ": "string",
+        "default": null
+      },
+      {
+        "name": "default_value",
+        "typ": "string",
+        "default": "\"\""
+      }
+    ],
+    "desc": "",
+    "rets": []
+  },
+  {
+    "fn_name": "MagicNumbersGetValue",
+    "args": [
+      {
+        "name": "key",
+        "typ": "string",
+        "default": null
+      }
+    ],
+    "desc": "",
+    "rets": [
+      {
+        "name": null,
+        "typ": "string",
+        "optional": false,
+        "is_vec": false
+      }
+    ]
+  },
+  {
+    "fn_name": "SetWorldSeed",
+    "args": [
+      {
+        "name": "new_seed",
+        "typ": "int",
+        "default": null
+      }
+    ],
+    "desc": "",
+    "rets": []
+  },
+  {
+    "fn_name": "SessionNumbersGetValue",
+    "args": [
+      {
+        "name": "key",
+        "typ": "string",
+        "default": null
+      }
+    ],
+    "desc": "",
+    "rets": [
+      {
+        "name": null,
+        "typ": "string",
+        "optional": false,
+        "is_vec": false
+      }
+    ]
+  },
+  {
+    "fn_name": "SessionNumbersSetValue",
+    "args": [
+      {
+        "name": "key",
+        "typ": "string",
+        "default": null
+      },
+      {
+        "name": "value",
+        "typ": "string",
+        "default": null
+      }
+    ],
+    "desc": "",
+    "rets": []
+  },
+  {
+    "fn_name": "SessionNumbersSave",
+    "args": [],
+    "desc": "",
+    "rets": []
+  },
+  {
+    "fn_name": "AutosaveDisable",
+    "args": [],
+    "desc": "",
+    "rets": []
+  },
+  {
+    "fn_name": "StatsGetValue",
+    "args": [
+      {
+        "name": "key",
+        "typ": "string",
+        "default": null
+      }
+    ],
+    "desc": "",
+    "rets": [
+      {
+        "name": null,
+        "typ": "string",
+        "optional": true,
+        "is_vec": false
+      }
+    ]
+  },
+  {
+    "fn_name": "StatsGlobalGetValue",
+    "args": [
+      {
+        "name": "key",
+        "typ": "string",
+        "default": null
+      }
+    ],
+    "desc": "",
+    "rets": [
+      {
+        "name": null,
+        "typ": "string",
+        "optional": false,
+        "is_vec": false
+      }
+    ]
+  },
+  {
+    "fn_name": "StatsBiomeGetValue",
+    "args": [
+      {
+        "name": "key",
+        "typ": "string",
+        "default": null
+      }
+    ],
+    "desc": "",
+    "rets": [
+      {
+        "name": null,
+        "typ": "string",
+        "optional": false,
+        "is_vec": false
+      }
+    ]
+  },
+  {
+    "fn_name": "StatsBiomeReset",
+    "args": [],
+    "desc": "",
+    "rets": []
+  },
+  {
+    "fn_name": "StatsLogPlayerKill",
+    "args": [
+      {
+        "name": "killed_entity_id",
+        "typ": "int",
+        "default": "0"
+      }
+    ],
+    "desc": "",
+    "rets": []
+  },
+  {
+    "fn_name": "CreateItemActionEntity",
+    "args": [
+      {
+        "name": "action_id",
+        "typ": "string",
+        "default": null
+      },
+      {
+        "name": "x",
+        "typ": "number",
+        "default": "0"
+      },
+      {
+        "name": "y",
+        "typ": "number",
+        "default": "0"
+      }
+    ],
+    "desc": "",
+    "rets": [
+      {
+        "name": "entity_id",
+        "typ": "entity_id",
+        "optional": false,
+        "is_vec": false
+      }
+    ]
+  },
+  {
+    "fn_name": "GetRandomAction",
+    "args": [
+      {
+        "name": "x",
+        "typ": "number",
+        "default": null
+      },
+      {
+        "name": "y",
+        "typ": "number",
+        "default": null
+      },
+      {
+        "name": "max_level",
+        "typ": "number",
+        "default": null
+      },
+      {
+        "name": "i",
+        "typ": "int",
+        "default": "0"
+      }
+    ],
+    "desc": "",
+    "rets": [
+      {
+        "name": null,
+        "typ": "string",
+        "optional": false,
+        "is_vec": false
+      }
+    ]
+  },
+  {
+    "fn_name": "GameGetDateAndTimeUTC",
+    "args": [],
+    "desc": "",
+    "rets": [
+      {
+        "name": "year",
+        "typ": "int",
+        "optional": false,
+        "is_vec": false
+      },
+      {
+        "name": "month",
+        "typ": "int",
+        "optional": false,
+        "is_vec": false
+      },
+      {
+        "name": "day",
+        "typ": "int",
+        "optional": false,
+        "is_vec": false
+      },
+      {
+        "name": "hour",
+        "typ": "int",
+        "optional": false,
+        "is_vec": false
+      },
+      {
+        "name": "minute",
+        "typ": "int",
+        "optional": false,
+        "is_vec": false
+      },
+      {
+        "name": "second",
+        "typ": "int",
+        "optional": false,
+        "is_vec": false
+      }
+    ]
+  },
+  {
+    "fn_name": "GameGetDateAndTimeLocal",
+    "args": [],
+    "desc": "",
+    "rets": [
+      {
+        "name": "ear",
+        "typ": "int",
+        "optional": false,
+        "is_vec": false
+      },
+      {
+        "name": "month",
+        "typ": "int",
+        "optional": false,
+        "is_vec": false
+      },
+      {
+        "name": "day",
+        "typ": "int",
+        "optional": false,
+        "is_vec": false
+      },
+      {
+        "name": "hour",
+        "typ": "int",
+        "optional": false,
+        "is_vec": false
+      },
+      {
+        "name": "minute",
+        "typ": "int",
+        "optional": false,
+        "is_vec": false
+      },
+      {
+        "name": "second",
+        "typ": "int",
+        "optional": false,
+        "is_vec": false
+      }
+    ]
+  },
+  {
+    "fn_name": "GameEmitRainParticles",
+    "args": [
+      {
+        "name": "num_particles",
+        "typ": "int",
+        "default": null
+      },
+      {
+        "name": "width_outside_camera",
+        "typ": "number",
+        "default": null
+      },
+      {
+        "name": "material_name",
+        "typ": "string",
+        "default": null
+      },
+      {
+        "name": "velocity_min",
+        "typ": "number",
+        "default": null
+      },
+      {
+        "name": "velocity_max",
+        "typ": "number",
+        "default": null
+      },
+      {
+        "name": "gravity",
+        "typ": "number",
+        "default": null
+      },
+      {
+        "name": "droplets_bounce",
+        "typ": "bool",
+        "default": null
+      },
+      {
+        "name": "draw_as_long",
+        "typ": "bool",
+        "default": null
+      }
+    ],
+    "desc": "",
+    "rets": []
+  },
+  {
+    "fn_name": "GameCutThroughWorldVertical",
+    "args": [
+      {
+        "name": "x",
+        "typ": "int",
+        "default": null
+      },
+      {
+        "name": "y_min",
+        "typ": "int",
+        "default": null
+      },
+      {
+        "name": "y_max",
+        "typ": "int",
+        "default": null
+      },
+      {
+        "name": "radius",
+        "typ": "number",
+        "default": null
+      },
+      {
+        "name": "edge_darkening_width",
+        "typ": "number",
+        "default": null
+      }
+    ],
+    "desc": "",
+    "rets": []
+  },
+  {
+    "fn_name": "BiomeMapSetSize",
+    "args": [
+      {
+        "name": "width",
+        "typ": "int",
+        "default": null
+      },
+      {
+        "name": "height",
+        "typ": "int",
+        "default": null
+      }
+    ],
+    "desc": "",
+    "rets": []
+  },
+  {
+    "fn_name": "BiomeMapGetSize",
+    "args": [],
+    "desc": "",
+    "rets": [
+      {
+        "name": "width",
+        "typ": "int",
+        "optional": false,
+        "is_vec": false
+      },
+      {
+        "name": "height",
+        "typ": "int",
+        "optional": false,
+        "is_vec": false
+      }
+    ]
+  },
+  {
+    "fn_name": "BiomeMapSetPixel",
+    "args": [
+      {
+        "name": "x",
+        "typ": "int",
+        "default": null
+      },
+      {
+        "name": "y",
+        "typ": "int",
+        "default": null
+      },
+      {
+        "name": "color_int",
+        "typ": "int",
+        "default": null
+      }
+    ],
+    "desc": "",
+    "rets": []
+  },
+  {
+    "fn_name": "BiomeMapGetPixel",
+    "args": [
+      {
+        "name": "x",
+        "typ": "int",
+        "default": null
+      },
+      {
+        "name": "y",
+        "typ": "int",
+        "default": null
+      }
+    ],
+    "desc": "",
+    "rets": [
+      {
+        "name": "color",
+        "typ": "int",
+        "optional": false,
+        "is_vec": false
+      }
+    ]
+  },
+  {
+    "fn_name": "BiomeMapConvertPixelFromUintToInt",
+    "args": [
+      {
+        "name": "color",
+        "typ": "int",
+        "default": null
+      }
+    ],
+    "desc": "",
+    "rets": [
+      {
+        "name": null,
+        "typ": "int",
+        "optional": false,
+        "is_vec": false
+      }
+    ]
+  },
+  {
+    "fn_name": "BiomeMapLoadImage",
+    "args": [
+      {
+        "name": "x",
+        "typ": "int",
+        "default": null
+      },
+      {
+        "name": "y",
+        "typ": "int",
+        "default": null
+      },
+      {
+        "name": "image_filename",
+        "typ": "string",
+        "default": null
+      }
+    ],
+    "desc": "",
+    "rets": []
+  },
+  {
+    "fn_name": "BiomeMapLoadImageCropped",
+    "args": [
+      {
+        "name": "x",
+        "typ": "int",
+        "default": null
+      },
+      {
+        "name": "y",
+        "typ": "int",
+        "default": null
+      },
+      {
+        "name": "image_filename",
+        "typ": "string",
+        "default": null
+      },
+      {
+        "name": "image_x",
+        "typ": "int",
+        "default": null
+      },
+      {
+        "name": "image_y",
+        "typ": "int",
+        "default": null
+      },
+      {
+        "name": "image_w",
+        "typ": "int",
+        "default": null
+      },
+      {
+        "name": "image_h",
+        "typ": "int",
+        "default": null
+      }
+    ],
+    "desc": "",
+    "rets": []
+  },
+  {
+    "fn_name": "BiomeMapGetVerticalPositionInsideBiome",
+    "args": [
+      {
+        "name": "x",
+        "typ": "number",
+        "default": null
+      },
+      {
+        "name": "y",
+        "typ": "number",
+        "default": null
+      }
+    ],
+    "desc": "",
+    "rets": [
+      {
+        "name": null,
+        "typ": "number",
+        "optional": false,
+        "is_vec": false
+      }
+    ]
+  },
+  {
+    "fn_name": "BiomeMapGetName",
+    "args": [
+      {
+        "name": "x",
+        "typ": "number",
+        "default": "camera_x"
+      },
+      {
+        "name": "y",
+        "typ": "number",
+        "default": "camera_y"
+      }
+    ],
+    "desc": "",
+    "rets": [
+      {
+        "name": null,
+        "typ": "string",
+        "optional": false,
+        "is_vec": false
+      }
+    ]
+  },
+  {
+    "fn_name": "SetRandomSeed",
+    "args": [
+      {
+        "name": "x",
+        "typ": "number",
+        "default": null
+      },
+      {
+        "name": "y",
+        "typ": "number",
+        "default": null
+      }
+    ],
+    "desc": "",
+    "rets": []
+  },
+  {
+    "fn_name": "Randomf",
+    "args": [
+      {
+        "name": "min",
+        "typ": "number",
+        "default": "optional"
+      },
+      {
+        "name": "max",
+        "typ": "number",
+        "default": "optional"
+      }
+    ],
+    "desc": "",
+    "rets": [
+      {
+        "name": null,
+        "typ": "number",
+        "optional": false,
+        "is_vec": false
+      }
+    ]
+  },
+  {
+    "fn_name": "RandomDistribution",
+    "args": [
+      {
+        "name": "min",
+        "typ": "int",
+        "default": null
+      },
+      {
+        "name": "max",
+        "typ": "int",
+        "default": null
+      },
+      {
+        "name": "mean",
+        "typ": "int",
+        "default": null
+      },
+      {
+        "name": "sharpness",
+        "typ": "number",
+        "default": "1"
+      },
+      {
+        "name": "baseline",
+        "typ": "number",
+        "default": "0.005"
+      }
+    ],
+    "desc": "",
+    "rets": [
+      {
+        "name": null,
+        "typ": "int",
+        "optional": false,
+        "is_vec": false
+      }
+    ]
+  },
+  {
+    "fn_name": "RandomDistributionf",
+    "args": [
+      {
+        "name": "min",
+        "typ": "number",
+        "default": null
+      },
+      {
+        "name": "max",
+        "typ": "number",
+        "default": null
+      },
+      {
+        "name": "mean",
+        "typ": "number",
+        "default": null
+      },
+      {
+        "name": "sharpness",
+        "typ": "number",
+        "default": "1"
+      },
+      {
+        "name": "baseline",
+        "typ": "number",
+        "default": "0.005"
+      }
+    ],
+    "desc": "",
+    "rets": [
+      {
+        "name": null,
+        "typ": "number",
+        "optional": false,
+        "is_vec": false
+      }
+    ]
+  },
+  {
+    "fn_name": "ProceduralRandomf",
+    "args": [
+      {
+        "name": "x",
+        "typ": "number",
+        "default": null
+      },
+      {
+        "name": "y",
+        "typ": "number",
+        "default": null
+      },
+      {
+        "name": "a",
+        "typ": "number",
+        "default": "optional"
+      },
+      {
+        "name": "b",
+        "typ": "number",
+        "default": "optional"
+      }
+    ],
+    "desc": "",
+    "rets": [
+      {
+        "name": null,
+        "typ": "number",
+        "optional": false,
+        "is_vec": false
+      }
+    ]
+  },
+  {
+    "fn_name": "ProceduralRandomi",
+    "args": [
+      {
+        "name": "x",
+        "typ": "number",
+        "default": null
+      },
+      {
+        "name": "y",
+        "typ": "number",
+        "default": null
+      },
+      {
+        "name": "a",
+        "typ": "int",
+        "default": "optional"
+      },
+      {
+        "name": "b",
+        "typ": "int",
+        "default": "optional"
+      }
+    ],
+    "desc": "",
+    "rets": [
+      {
+        "name": null,
+        "typ": "number",
+        "optional": false,
+        "is_vec": false
+      }
+    ]
+  },
+  {
+    "fn_name": "PhysicsAddBodyCreateBox",
+    "args": [
+      {
+        "name": "entity_id",
+        "typ": "entity_id",
+        "default": null
+      },
+      {
+        "name": "material",
+        "typ": "string",
+        "default": null
+      },
+      {
+        "name": "offset_x",
+        "typ": "number",
+        "default": null
+      },
+      {
+        "name": "offset_y",
+        "typ": "number",
+        "default": null
+      },
+      {
+        "name": "width",
+        "typ": "int",
+        "default": null
+      },
+      {
+        "name": "height",
+        "typ": "int",
+        "default": null
+      },
+      {
+        "name": "centered",
+        "typ": "bool",
+        "default": "false"
+      }
+    ],
+    "desc": "",
+    "rets": [
+      {
+        "name": null,
+        "typ": "int",
+        "optional": true,
+        "is_vec": false
+      }
+    ]
+  },
+  {
+    "fn_name": "PhysicsAddJoint",
+    "args": [
+      {
+        "name": "entity_id",
+        "typ": "entity_id",
+        "default": null
+      },
+      {
+        "name": "body_id0",
+        "typ": "int",
+        "default": null
+      },
+      {
+        "name": "body_id1",
+        "typ": "int",
+        "default": null
+      },
+      {
+        "name": "offset_x",
+        "typ": "number",
+        "default": null
+      },
+      {
+        "name": "offset_y",
+        "typ": "number",
+        "default": null
+      },
+      {
+        "name": "joint_type",
+        "typ": "string",
+        "default": null
+      }
+    ],
+    "desc": "",
+    "rets": [
+      {
+        "name": null,
+        "typ": "int",
+        "optional": true,
+        "is_vec": false
+      }
+    ]
+  },
+  {
+    "fn_name": "PhysicsApplyForce",
+    "args": [
+      {
+        "name": "entity_id",
+        "typ": "entity_id",
+        "default": null
+      },
+      {
+        "name": "force_x",
+        "typ": "number",
+        "default": null
+      },
+      {
+        "name": "force_y",
+        "typ": "number",
+        "default": null
+      }
+    ],
+    "desc": "",
+    "rets": []
+  },
+  {
+    "fn_name": "PhysicsApplyTorque",
+    "args": [
+      {
+        "name": "entity_id",
+        "typ": "entity_id",
+        "default": null
+      },
+      {
+        "name": "torque",
+        "typ": "number",
+        "default": null
+      }
+    ],
+    "desc": "",
+    "rets": []
+  },
+  {
+    "fn_name": "PhysicsApplyTorqueToComponent",
+    "args": [
+      {
+        "name": "entity_id",
+        "typ": "entity_id",
+        "default": null
+      },
+      {
+        "name": "component_id",
+        "typ": "component_id",
+        "default": null
+      },
+      {
+        "name": "torque",
+        "typ": "number",
+        "default": null
+      }
+    ],
+    "desc": "",
+    "rets": []
+  },
+  {
+    "fn_name": "PhysicsRemoveJoints",
+    "args": [
+      {
+        "name": "world_pos_min_x",
+        "typ": "number",
+        "default": null
+      },
+      {
+        "name": "world_pos_min_y",
+        "typ": "number",
+        "default": null
+      },
+      {
+        "name": "world_pos_max_x",
+        "typ": "number",
+        "default": null
+      },
+      {
+        "name": "world_pos_max_y",
+        "typ": "number",
+        "default": null
+      }
+    ],
+    "desc": "",
+    "rets": []
+  },
+  {
+    "fn_name": "PhysicsSetStatic",
+    "args": [
+      {
+        "name": "entity_id",
+        "typ": "entity_id",
+        "default": null
+      },
+      {
+        "name": "is_static",
+        "typ": "bool",
+        "default": null
+      }
+    ],
+    "desc": "",
+    "rets": []
+  },
+  {
+    "fn_name": "PhysicsGetComponentVelocity",
+    "args": [
+      {
+        "name": "entity_id",
+        "typ": "entity_id",
+        "default": null
+      },
+      {
+        "name": "component_id",
+        "typ": "component_id",
+        "default": null
+      }
+    ],
+    "desc": "",
+    "rets": [
+      {
+        "name": "vel_x",
+        "typ": "number",
+        "optional": false,
+        "is_vec": false
+      },
+      {
+        "name": "vel_y",
+        "typ": "number",
+        "optional": false,
+        "is_vec": false
+      }
+    ]
+  },
+  {
+    "fn_name": "PhysicsGetComponentAngularVelocity",
+    "args": [
+      {
+        "name": "entity_id",
+        "typ": "entity_id",
+        "default": null
+      },
+      {
+        "name": "component_id",
+        "typ": "component_id",
+        "default": null
+      }
+    ],
+    "desc": "",
+    "rets": [
+      {
+        "name": "vel",
+        "typ": "number",
+        "optional": false,
+        "is_vec": false
+      }
+    ]
+  },
+  {
+    "fn_name": "PhysicsComponentGetTransform",
+    "args": [
+      {
+        "name": "component_id",
+        "typ": "component_id",
+        "default": null
+      }
+    ],
+    "desc": "",
+    "rets": [
+      {
+        "name": "x",
+        "typ": "number",
+        "optional": false,
+        "is_vec": false
+      },
+      {
+        "name": " y",
+        "typ": "number",
+        "optional": false,
+        "is_vec": false
+      },
+      {
+        "name": " angle",
+        "typ": "number",
+        "optional": false,
+        "is_vec": false
+      },
+      {
+        "name": " vel_x",
+        "typ": "number",
+        "optional": false,
+        "is_vec": false
+      },
+      {
+        "name": " vel_y",
+        "typ": "number",
+        "optional": false,
+        "is_vec": false
+      },
+      {
+        "name": " angular_vel",
+        "typ": "number",
+        "optional": false,
+        "is_vec": false
+      }
+    ]
+  },
+  {
+    "fn_name": "PhysicsComponentSetTransform",
+    "args": [
+      {
+        "name": "component_id",
+        "typ": "component_id",
+        "default": null
+      },
+      {
+        "name": "x",
+        "typ": "number",
+        "default": null
+      },
+      {
+        "name": "y",
+        "typ": "number",
+        "default": null
+      },
+      {
+        "name": "angle",
+        "typ": "number",
+        "default": null
+      },
+      {
+        "name": "vel_x",
+        "typ": "number",
+        "default": null
+      },
+      {
+        "name": "vel_y",
+        "typ": "number",
+        "default": null
+      },
+      {
+        "name": "angular_vel",
+        "typ": "number",
+        "default": null
+      }
+    ],
+    "desc": "",
+    "rets": []
+  },
+  {
+    "fn_name": "PhysicsBodyIDGetFromEntity",
+    "args": [
+      {
+        "name": "entity_id",
+        "typ": "entity_id",
+        "default": null
+      },
+      {
+        "name": "component_id",
+        "typ": "component_id",
+        "default": "0"
+      }
+    ],
+    "desc": "",
+    "rets": [
+      {
+        "name": null,
+        "typ": "physics_body_id",
+        "optional": false,
+        "is_vec": true
+      }
+    ]
+  },
+  {
+    "fn_name": "PhysicsBodyIDQueryBodies",
+    "args": [
+      {
+        "name": "world_pos_min_x",
+        "typ": "number",
+        "default": null
+      },
+      {
+        "name": "world_pos_min_y",
+        "typ": "number",
+        "default": null
+      },
+      {
+        "name": "world_pos_max_x",
+        "typ": "number",
+        "default": null
+      },
+      {
+        "name": "world_pos_max_y",
+        "typ": "number",
+        "default": null
+      },
+      {
+        "name": "include_static_bodies",
+        "typ": "bool",
+        "default": "false"
+      },
+      {
+        "name": "are_these_box2d_units",
+        "typ": "bool",
+        "default": "false"
+      }
+    ],
+    "desc": "",
+    "rets": [
+      {
+        "name": null,
+        "typ": "physics_body_id",
+        "optional": false,
+        "is_vec": true
+      }
+    ]
+  },
+  {
+    "fn_name": "PhysicsBodyIDSetTransform",
+    "args": [
+      {
+        "name": "physics_body_id",
+        "typ": "physics_body_id",
+        "default": null
+      },
+      {
+        "name": "x",
+        "typ": "number",
+        "default": null
+      },
+      {
+        "name": "y",
+        "typ": "number",
+        "default": null
+      },
+      {
+        "name": "angle",
+        "typ": "number",
+        "default": null
+      },
+      {
+        "name": "vel_x",
+        "typ": "number",
+        "default": null
+      },
+      {
+        "name": "vel_y",
+        "typ": "number",
+        "default": null
+      },
+      {
+        "name": "angular_vel",
+        "typ": "number",
+        "default": null
+      }
+    ],
+    "desc": "",
+    "rets": []
+  },
+  {
+    "fn_name": "PhysicsBodyIDApplyForce",
+    "args": [
+      {
+        "name": "physics_body_id",
+        "typ": "physics_body_id",
+        "default": null
+      },
+      {
+        "name": "force_x",
+        "typ": "number",
+        "default": null
+      },
+      {
+        "name": "force_y",
+        "typ": "number",
+        "default": null
+      },
+      {
+        "name": "world_pos_x",
+        "typ": "number",
+        "default": "nil"
+      },
+      {
+        "name": "world_pos_y",
+        "typ": "number",
+        "default": "nil"
+      }
+    ],
+    "desc": "",
+    "rets": []
+  },
+  {
+    "fn_name": "PhysicsBodyIDApplyLinearImpulse",
+    "args": [
+      {
+        "name": "physics_body_id",
+        "typ": "physics_body_id",
+        "default": null
+      },
+      {
+        "name": "force_x",
+        "typ": "number",
+        "default": null
+      },
+      {
+        "name": "force_y",
+        "typ": "number",
+        "default": null
+      },
+      {
+        "name": "world_pos_x",
+        "typ": "number",
+        "default": "nil"
+      },
+      {
+        "name": "world_pos_y",
+        "typ": "number",
+        "default": "nil"
+      }
+    ],
+    "desc": "",
+    "rets": []
+  },
+  {
+    "fn_name": "PhysicsBodyIDApplyTorque",
+    "args": [
+      {
+        "name": "physics_body_id",
+        "typ": "physics_body_id",
+        "default": null
+      },
+      {
+        "name": "torque",
+        "typ": "number",
+        "default": null
+      }
+    ],
+    "desc": "",
+    "rets": []
+  },
+  {
+    "fn_name": "PhysicsBodyIDGetWorldCenter",
+    "args": [
+      {
+        "name": "physics_body_id",
+        "typ": "physics_body_id",
+        "default": null
+      }
+    ],
+    "desc": "",
+    "rets": [
+      {
+        "name": "x",
+        "typ": "number",
+        "optional": false,
+        "is_vec": false
+      },
+      {
+        "name": " y",
+        "typ": "number",
+        "optional": false,
+        "is_vec": false
+      }
+    ]
+  },
+  {
+    "fn_name": "PhysicsBodyIDGetDamping",
+    "args": [
+      {
+        "name": "physics_body_id",
+        "typ": "physics_body_id",
+        "default": null
+      }
+    ],
+    "desc": "",
+    "rets": [
+      {
+        "name": "linear_damping",
+        "typ": "number",
+        "optional": false,
+        "is_vec": false
+      },
+      {
+        "name": " angular_damping",
+        "typ": "number",
+        "optional": false,
+        "is_vec": false
+      }
+    ]
+  },
+  {
+    "fn_name": "PhysicsBodyIDSetDamping",
+    "args": [
+      {
+        "name": "physics_body_id",
+        "typ": "physics_body_id",
+        "default": null
+      },
+      {
+        "name": "linear_damping",
+        "typ": "number",
+        "default": null
+      },
+      {
+        "name": "angular_damping",
+        "typ": "number",
+        "default": "nil"
+      }
+    ],
+    "desc": "",
+    "rets": []
+  },
+  {
+    "fn_name": "PhysicsBodyIDGetGravityScale",
+    "args": [
+      {
+        "name": "physics_body_id",
+        "typ": "physics_body_id",
+        "default": null
+      }
+    ],
+    "desc": "",
+    "rets": [
+      {
+        "name": "gravity_scale",
+        "typ": "number",
+        "optional": false,
+        "is_vec": false
+      }
+    ]
+  },
+  {
+    "fn_name": "PhysicsBodyIDSetGravityScale",
+    "args": [
+      {
+        "name": "physics_body_id",
+        "typ": "physics_body_id",
+        "default": null
+      },
+      {
+        "name": "gravity_scale",
+        "typ": "number",
+        "default": null
+      }
+    ],
+    "desc": "",
+    "rets": []
+  },
+  {
+    "fn_name": "PhysicsBody2InitFromComponents",
+    "args": [
+      {
+        "name": "entity_id",
+        "typ": "entity_id",
+        "default": null
+      }
+    ],
+    "desc": "",
+    "rets": []
+  },
+  {
+    "fn_name": "PhysicsPosToGamePos",
+    "args": [
+      {
+        "name": "x",
+        "typ": "number",
+        "default": null
+      },
+      {
+        "name": "y",
+        "typ": "number",
+        "default": "0"
+      }
+    ],
+    "desc": "",
+    "rets": [
+      {
+        "name": "x",
+        "typ": "number",
+        "optional": false,
+        "is_vec": false
+      },
+      {
+        "name": "y",
+        "typ": "number",
+        "optional": false,
+        "is_vec": false
+      }
+    ]
+  },
+  {
+    "fn_name": "GamePosToPhysicsPos",
+    "args": [
+      {
+        "name": "x",
+        "typ": "number",
+        "default": null
+      },
+      {
+        "name": "y",
+        "typ": "number",
+        "default": "0"
+      }
+    ],
+    "desc": "",
+    "rets": [
+      {
+        "name": "x",
+        "typ": "number",
+        "optional": false,
+        "is_vec": false
+      },
+      {
+        "name": "y",
+        "typ": "number",
+        "optional": false,
+        "is_vec": false
+      }
+    ]
+  },
+  {
+    "fn_name": "PhysicsVecToGameVec",
+    "args": [
+      {
+        "name": "x",
+        "typ": "number",
+        "default": null
+      },
+      {
+        "name": "y",
+        "typ": "number",
+        "default": "0"
+      }
+    ],
+    "desc": "",
+    "rets": [
+      {
+        "name": "x",
+        "typ": "number",
+        "optional": false,
+        "is_vec": false
+      },
+      {
+        "name": "y",
+        "typ": "number",
+        "optional": false,
+        "is_vec": false
+      }
+    ]
+  },
+  {
+    "fn_name": "GameVecToPhysicsVec",
+    "args": [
+      {
+        "name": "x",
+        "typ": "number",
+        "default": null
+      },
+      {
+        "name": "y",
+        "typ": "number",
+        "default": "0"
+      }
+    ],
+    "desc": "",
+    "rets": [
+      {
+        "name": "x",
+        "typ": "number",
+        "optional": false,
+        "is_vec": false
+      },
+      {
+        "name": "y",
+        "typ": "number",
+        "optional": false,
+        "is_vec": false
+      }
+    ]
+  },
+  {
+    "fn_name": "LooseChunk",
+    "args": [
+      {
+        "name": "world_pos_x",
+        "typ": "number",
+        "default": null
+      },
+      {
+        "name": "world_pos_y",
+        "typ": "number",
+        "default": null
+      },
+      {
+        "name": "image_filename",
+        "typ": "string",
+        "default": null
+      },
+      {
+        "name": "max_durability",
+        "typ": "int",
+        "default": "2147483647"
+      }
+    ],
+    "desc": "",
+    "rets": []
+  },
+  {
+    "fn_name": "VerletApplyCircularForce",
+    "args": [
+      {
+        "name": "world_pos_x",
+        "typ": "number",
+        "default": null
+      },
+      {
+        "name": "world_pos_y",
+        "typ": "number",
+        "default": null
+      },
+      {
+        "name": "radius",
+        "typ": "number",
+        "default": null
+      },
+      {
+        "name": "force",
+        "typ": "number",
+        "default": null
+      }
+    ],
+    "desc": "",
+    "rets": []
+  },
+  {
+    "fn_name": "VerletApplyDirectionalForce",
+    "args": [
+      {
+        "name": "world_pos_x",
+        "typ": "number",
+        "default": null
+      },
+      {
+        "name": "world_pos_y",
+        "typ": "number",
+        "default": null
+      },
+      {
+        "name": "radius",
+        "typ": "number",
+        "default": null
+      },
+      {
+        "name": "force_x",
+        "typ": "number",
+        "default": null
+      },
+      {
+        "name": "force_y",
+        "typ": "number",
+        "default": null
+      }
+    ],
+    "desc": "",
+    "rets": []
+  },
+  {
+    "fn_name": "AddFlagPersistent",
+    "args": [
+      {
+        "name": "key",
+        "typ": "string",
+        "default": null
+      }
+    ],
+    "desc": "",
+    "rets": [
+      {
+        "name": null,
+        "typ": "bool",
+        "optional": false,
+        "is_vec": false
+      }
+    ]
+  },
+  {
+    "fn_name": "RemoveFlagPersistent",
+    "args": [
+      {
+        "name": "key",
+        "typ": "string",
+        "default": null
+      }
+    ],
+    "desc": "",
+    "rets": []
+  },
+  {
+    "fn_name": "HasFlagPersistent",
+    "args": [
+      {
+        "name": "key",
+        "typ": "string",
+        "default": null
+      }
+    ],
+    "desc": "",
+    "rets": [
+      {
+        "name": null,
+        "typ": "bool",
+        "optional": false,
+        "is_vec": false
+      }
+    ]
+  },
+  {
+    "fn_name": "GameAddFlagRun",
+    "args": [
+      {
+        "name": "flag",
+        "typ": "string",
+        "default": null
+      }
+    ],
+    "desc": "",
+    "rets": []
+  },
+  {
+    "fn_name": "GameRemoveFlagRun",
+    "args": [
+      {
+        "name": "flag",
+        "typ": "string",
+        "default": null
+      }
+    ],
+    "desc": "",
+    "rets": []
+  },
+  {
+    "fn_name": "GameHasFlagRun",
+    "args": [
+      {
+        "name": "flag",
+        "typ": "string",
+        "default": null
+      }
+    ],
+    "desc": "",
+    "rets": [
+      {
+        "name": null,
+        "typ": "bool",
+        "optional": false,
+        "is_vec": false
+      }
+    ]
+  },
+  {
+    "fn_name": "GameTriggerMusicEvent",
+    "args": [
+      {
+        "name": "event_path",
+        "typ": "string",
+        "default": null
+      },
+      {
+        "name": "can_be_faded",
+        "typ": "bool",
+        "default": null
+      },
+      {
+        "name": "x",
+        "typ": "number",
+        "default": null
+      },
+      {
+        "name": "y",
+        "typ": "number",
+        "default": null
+      }
+    ],
+    "desc": "",
+    "rets": []
+  },
+  {
+    "fn_name": "GameTriggerMusicCue",
+    "args": [
+      {
+        "name": "name",
+        "typ": "string",
+        "default": null
+      }
+    ],
+    "desc": "",
+    "rets": []
+  },
+  {
+    "fn_name": "GameTriggerMusicFadeOutAndDequeueAll",
+    "args": [
+      {
+        "name": "relative_fade_speed",
+        "typ": "number",
+        "default": "1"
+      }
+    ],
+    "desc": "",
+    "rets": []
+  },
+  {
+    "fn_name": "GamePlaySound",
+    "args": [
+      {
+        "name": "bank_filename",
+        "typ": "string",
+        "default": null
+      },
+      {
+        "name": "event_path",
+        "typ": "string",
+        "default": null
+      },
+      {
+        "name": "x",
+        "typ": "number",
+        "default": null
+      },
+      {
+        "name": "y",
+        "typ": "number",
+        "default": null
+      }
+    ],
+    "desc": "",
+    "rets": []
+  },
+  {
+    "fn_name": "GameEntityPlaySound",
+    "args": [
+      {
+        "name": "entity_id",
+        "typ": "entity_id",
+        "default": null
+      },
+      {
+        "name": "event_name",
+        "typ": "string",
+        "default": null
+      }
+    ],
+    "desc": "",
+    "rets": []
+  },
+  {
+    "fn_name": "GameEntityPlaySoundLoop",
+    "args": [
+      {
+        "name": "entity",
+        "typ": "int",
+        "default": null
+      },
+      {
+        "name": "component_tag",
+        "typ": "string",
+        "default": null
+      },
+      {
+        "name": "intensity",
+        "typ": "number",
+        "default": null
+      },
+      {
+        "name": "intensity2",
+        "typ": "number",
+        "default": "0"
+      }
+    ],
+    "desc": "",
+    "rets": []
+  },
+  {
+    "fn_name": "GameSetPostFxParameter",
+    "args": [
+      {
+        "name": "parameter_name",
+        "typ": "string",
+        "default": null
+      },
+      {
+        "name": "x",
+        "typ": "number",
+        "default": null
+      },
+      {
+        "name": "y",
+        "typ": "number",
+        "default": null
+      },
+      {
+        "name": "z",
+        "typ": "number",
+        "default": null
+      },
+      {
+        "name": "w",
+        "typ": "number",
+        "default": null
+      }
+    ],
+    "desc": "",
+    "rets": []
+  },
+  {
+    "fn_name": "GameUnsetPostFxParameter",
+    "args": [
+      {
+        "name": "parameter_name",
+        "typ": "string",
+        "default": null
+      }
+    ],
+    "desc": "",
+    "rets": []
+  },
+  {
+    "fn_name": "GameSetPostFxTextureParameter",
+    "args": [
+      {
+        "name": "parameter_name",
+        "typ": "string",
+        "default": null
+      },
+      {
+        "name": "texture_filename",
+        "typ": "string",
+        "default": null
+      },
+      {
+        "name": "filtering_mode",
+        "typ": "int",
+        "default": null
+      },
+      {
+        "name": "wrapping_mode",
+        "typ": "int",
+        "default": null
+      },
+      {
+        "name": "update_texture",
+        "typ": "bool",
+        "default": "false"
+      }
+    ],
+    "desc": "",
+    "rets": []
+  },
+  {
+    "fn_name": "GameUnsetPostFxTextureParameter",
+    "args": [
+      {
+        "name": "name",
+        "typ": "string",
+        "default": null
+      }
+    ],
+    "desc": "",
+    "rets": []
+  },
+  {
+    "fn_name": "GameTextGetTranslatedOrNot",
+    "args": [
+      {
+        "name": "text_or_key",
+        "typ": "string",
+        "default": null
+      }
+    ],
+    "desc": "",
+    "rets": [
+      {
+        "name": null,
+        "typ": "string",
+        "optional": false,
+        "is_vec": false
+      }
+    ]
+  },
+  {
+    "fn_name": "GameTextGet",
+    "args": [
+      {
+        "name": "key",
+        "typ": "string",
+        "default": null
+      },
+      {
+        "name": "param0",
+        "typ": "string",
+        "default": "\"\""
+      },
+      {
+        "name": "param1",
+        "typ": "string",
+        "default": "\"\""
+      },
+      {
+        "name": "param2",
+        "typ": "string",
+        "default": "\"\""
+      }
+    ],
+    "desc": "",
+    "rets": [
+      {
+        "name": null,
+        "typ": "string",
+        "optional": false,
+        "is_vec": false
+      }
+    ]
+  },
+  {
+    "fn_name": "GuiCreate",
+    "args": [],
+    "desc": "",
+    "rets": [
+      {
+        "name": "gui",
+        "typ": "obj",
+        "optional": false,
+        "is_vec": false
+      }
+    ]
+  },
+  {
+    "fn_name": "GuiDestroy",
+    "args": [
+      {
+        "name": "gui",
+        "typ": "obj",
+        "default": null
+      }
+    ],
+    "desc": "",
+    "rets": []
+  },
+  {
+    "fn_name": "GuiStartFrame",
+    "args": [
+      {
+        "name": "gui",
+        "typ": "obj",
+        "default": null
+      }
+    ],
+    "desc": "",
+    "rets": []
+  },
+  {
+    "fn_name": "GuiOptionsAdd",
+    "args": [
+      {
+        "name": "gui",
+        "typ": "obj",
+        "default": null
+      },
+      {
+        "name": "option",
+        "typ": "int",
+        "default": null
+      }
+    ],
+    "desc": "",
+    "rets": []
+  },
+  {
+    "fn_name": "GuiOptionsRemove",
+    "args": [
+      {
+        "name": "gui",
+        "typ": "obj",
+        "default": null
+      },
+      {
+        "name": "option",
+        "typ": "int",
+        "default": null
+      }
+    ],
+    "desc": "",
+    "rets": []
+  },
+  {
+    "fn_name": "GuiOptionsClear",
+    "args": [
+      {
+        "name": "gui",
+        "typ": "obj",
+        "default": null
+      }
+    ],
+    "desc": "",
+    "rets": []
+  },
+  {
+    "fn_name": "GuiOptionsAddForNextWidget",
+    "args": [
+      {
+        "name": "gui",
+        "typ": "obj",
+        "default": null
+      },
+      {
+        "name": "option",
+        "typ": "int",
+        "default": null
+      }
+    ],
+    "desc": "",
+    "rets": []
+  },
+  {
+    "fn_name": "GuiColorSetForNextWidget",
+    "args": [
+      {
+        "name": "gui",
+        "typ": "obj",
+        "default": null
+      },
+      {
+        "name": "red",
+        "typ": "number",
+        "default": null
+      },
+      {
+        "name": "green",
+        "typ": "number",
+        "default": null
+      },
+      {
+        "name": "blue",
+        "typ": "number",
+        "default": null
+      },
+      {
+        "name": "alpha",
+        "typ": "number",
+        "default": null
+      }
+    ],
+    "desc": "",
+    "rets": []
+  },
+  {
+    "fn_name": "GuiZSet",
+    "args": [
+      {
+        "name": "gui",
+        "typ": "obj",
+        "default": null
+      },
+      {
+        "name": "z",
+        "typ": "number",
+        "default": null
+      }
+    ],
+    "desc": "",
+    "rets": []
+  },
+  {
+    "fn_name": "GuiZSetForNextWidget",
+    "args": [
+      {
+        "name": "gui",
+        "typ": "obj",
+        "default": null
+      },
+      {
+        "name": "z",
+        "typ": "number",
+        "default": null
+      }
+    ],
+    "desc": "",
+    "rets": []
+  },
+  {
+    "fn_name": "GuiIdPush",
+    "args": [
+      {
+        "name": "gui",
+        "typ": "obj",
+        "default": null
+      },
+      {
+        "name": "id",
+        "typ": "int",
+        "default": null
+      }
+    ],
+    "desc": "",
+    "rets": []
+  },
+  {
+    "fn_name": "GuiIdPushString",
+    "args": [
+      {
+        "name": "gui",
+        "typ": "obj",
+        "default": null
+      },
+      {
+        "name": "str",
+        "typ": "string",
+        "default": null
+      }
+    ],
+    "desc": "",
+    "rets": []
+  },
+  {
+    "fn_name": "GuiIdPop",
+    "args": [
+      {
+        "name": "gui",
+        "typ": "obj",
+        "default": null
+      }
+    ],
+    "desc": "",
+    "rets": []
+  },
+  {
+    "fn_name": "GuiAnimateBegin",
+    "args": [
+      {
+        "name": "gui",
+        "typ": "obj",
+        "default": null
+      }
+    ],
+    "desc": "",
+    "rets": []
+  },
+  {
+    "fn_name": "GuiAnimateEnd",
+    "args": [
+      {
+        "name": "gui",
+        "typ": "obj",
+        "default": null
+      }
+    ],
+    "desc": "",
+    "rets": []
+  },
+  {
+    "fn_name": "GuiAnimateAlphaFadeIn",
+    "args": [
+      {
+        "name": "gui",
+        "typ": "obj",
+        "default": null
+      },
+      {
+        "name": "id",
+        "typ": "int",
+        "default": null
+      },
+      {
+        "name": "speed",
+        "typ": "number",
+        "default": null
+      },
+      {
+        "name": "step",
+        "typ": "number",
+        "default": null
+      },
+      {
+        "name": "reset",
+        "typ": "bool",
+        "default": null
+      }
+    ],
+    "desc": "",
+    "rets": []
+  },
+  {
+    "fn_name": "GuiAnimateScaleIn",
+    "args": [
+      {
+        "name": "gui",
+        "typ": "obj",
+        "default": null
+      },
+      {
+        "name": "id",
+        "typ": "int",
+        "default": null
+      },
+      {
+        "name": "acceleration",
+        "typ": "number",
+        "default": null
+      },
+      {
+        "name": "reset",
+        "typ": "bool",
+        "default": null
+      }
+    ],
+    "desc": "",
+    "rets": []
+  },
+  {
+    "fn_name": "GuiText",
+    "args": [
+      {
+        "name": "gui",
+        "typ": "obj",
+        "default": null
+      },
+      {
+        "name": "x",
+        "typ": "number",
+        "default": null
+      },
+      {
+        "name": "y",
+        "typ": "number",
+        "default": null
+      },
+      {
+        "name": "text",
+        "typ": "string",
+        "default": null
+      },
+      {
+        "name": "scale",
+        "typ": "number",
+        "default": "1"
+      },
+      {
+        "name": "font",
+        "typ": "string",
+        "default": "\"\""
+      },
+      {
+        "name": "font_is_pixel_font",
+        "typ": "bool",
+        "default": "true"
+      }
+    ],
+    "desc": "",
+    "rets": []
+  },
+  {
+    "fn_name": "GuiImage",
+    "args": [
+      {
+        "name": "gui",
+        "typ": "obj",
+        "default": null
+      },
+      {
+        "name": "id",
+        "typ": "int",
+        "default": null
+      },
+      {
+        "name": "x",
+        "typ": "number",
+        "default": null
+      },
+      {
+        "name": "y",
+        "typ": "number",
+        "default": null
+      },
+      {
+        "name": "sprite_filename",
+        "typ": "string",
+        "default": null
+      },
+      {
+        "name": "alpha",
+        "typ": "number",
+        "default": "1"
+      },
+      {
+        "name": "scale",
+        "typ": "number",
+        "default": "1"
+      },
+      {
+        "name": "scale_y",
+        "typ": "number",
+        "default": "0"
+      },
+      {
+        "name": "rotation",
+        "typ": "number",
+        "default": "0"
+      },
+      {
+        "name": "rect_animation_playback_type",
+        "typ": "int",
+        "default": "GUI_RECT_ANIMATION_PLAYBACK.PlayToEndAndHide"
+      },
+      {
+        "name": "rect_animation_name",
+        "typ": "string",
+        "default": "\"\""
+      }
+    ],
+    "desc": "",
+    "rets": []
+  },
+  {
+    "fn_name": "GuiImageNinePiece",
+    "args": [
+      {
+        "name": "gui",
+        "typ": "obj",
+        "default": null
+      },
+      {
+        "name": "id",
+        "typ": "int",
+        "default": null
+      },
+      {
+        "name": "x",
+        "typ": "number",
+        "default": null
+      },
+      {
+        "name": "y",
+        "typ": "number",
+        "default": null
+      },
+      {
+        "name": "width",
+        "typ": "number",
+        "default": null
+      },
+      {
+        "name": "height",
+        "typ": "number",
+        "default": null
+      },
+      {
+        "name": "alpha",
+        "typ": "number",
+        "default": "1"
+      },
+      {
+        "name": "sprite_filename",
+        "typ": "string",
+        "default": "\"data/ui_gfx/decorations/9piece0_gray.png\""
+      },
+      {
+        "name": "sprite_highlight_filename",
+        "typ": "string",
+        "default": "\"data/ui_gfx/decorations/9piece0_gray.png\""
+      }
+    ],
+    "desc": "",
+    "rets": []
+  },
+  {
+    "fn_name": "GuiButton",
+    "args": [
+      {
+        "name": "gui",
+        "typ": "obj",
+        "default": null
+      },
+      {
+        "name": "id",
+        "typ": "int",
+        "default": null
+      },
+      {
+        "name": "x",
+        "typ": "number",
+        "default": null
+      },
+      {
+        "name": "y",
+        "typ": "number",
+        "default": null
+      },
+      {
+        "name": "text",
+        "typ": "string",
+        "default": null
+      },
+      {
+        "name": "scale",
+        "typ": "number",
+        "default": "1"
+      },
+      {
+        "name": "font",
+        "typ": "string",
+        "default": "\"\""
+      },
+      {
+        "name": "font_is_pixel_font",
+        "typ": "bool",
+        "default": "true"
+      }
+    ],
+    "desc": "",
+    "rets": [
+      {
+        "name": "clicked",
+        "typ": "bool",
+        "optional": false,
+        "is_vec": false
+      },
+      {
+        "name": "right_clicked",
+        "typ": "bool",
+        "optional": false,
+        "is_vec": false
+      }
+    ]
+  },
+  {
+    "fn_name": "GuiImageButton",
+    "args": [
+      {
+        "name": "gui",
+        "typ": "obj",
+        "default": null
+      },
+      {
+        "name": "id",
+        "typ": "int",
+        "default": null
+      },
+      {
+        "name": "x",
+        "typ": "number",
+        "default": null
+      },
+      {
+        "name": "y",
+        "typ": "number",
+        "default": null
+      },
+      {
+        "name": "text",
+        "typ": "string",
+        "default": null
+      },
+      {
+        "name": "sprite_filename",
+        "typ": "string",
+        "default": null
+      }
+    ],
+    "desc": "",
+    "rets": [
+      {
+        "name": "clicked",
+        "typ": "bool",
+        "optional": false,
+        "is_vec": false
+      },
+      {
+        "name": "right_clicked",
+        "typ": "bool",
+        "optional": false,
+        "is_vec": false
+      }
+    ]
+  },
+  {
+    "fn_name": "GuiSlider",
+    "args": [
+      {
+        "name": "gui",
+        "typ": "obj",
+        "default": null
+      },
+      {
+        "name": "id",
+        "typ": "int",
+        "default": null
+      },
+      {
+        "name": "x",
+        "typ": "number",
+        "default": null
+      },
+      {
+        "name": "y",
+        "typ": "number",
+        "default": null
+      },
+      {
+        "name": "text",
+        "typ": "string",
+        "default": null
+      },
+      {
+        "name": "value",
+        "typ": "number",
+        "default": null
+      },
+      {
+        "name": "value_min",
+        "typ": "number",
+        "default": null
+      },
+      {
+        "name": "value_max",
+        "typ": "number",
+        "default": null
+      },
+      {
+        "name": "value_default",
+        "typ": "number",
+        "default": null
+      },
+      {
+        "name": "value_display_multiplier",
+        "typ": "number",
+        "default": null
+      },
+      {
+        "name": "value_formatting",
+        "typ": "string",
+        "default": null
+      },
+      {
+        "name": "width",
+        "typ": "number",
+        "default": null
+      }
+    ],
+    "desc": "",
+    "rets": [
+      {
+        "name": "new_value",
+        "typ": "number",
+        "optional": false,
+        "is_vec": false
+      }
+    ]
+  },
+  {
+    "fn_name": "GuiBeginAutoBox",
+    "args": [
+      {
+        "name": "gui",
+        "typ": "obj",
+        "default": null
+      }
+    ],
+    "desc": "",
+    "rets": []
+  },
+  {
+    "fn_name": "GuiEndAutoBoxNinePiece",
+    "args": [
+      {
+        "name": "gui",
+        "typ": "obj",
+        "default": null
+      },
+      {
+        "name": "margin",
+        "typ": "number",
+        "default": "5"
+      },
+      {
+        "name": "size_min_x",
+        "typ": "number",
+        "default": "0"
+      },
+      {
+        "name": "size_min_y",
+        "typ": "number",
+        "default": "0"
+      },
+      {
+        "name": "mirrorize_over_x_axis",
+        "typ": "bool",
+        "default": "false"
+      },
+      {
+        "name": "x_axis",
+        "typ": "number",
+        "default": "0"
+      },
+      {
+        "name": "sprite_filename",
+        "typ": "string",
+        "default": "\"data/ui_gfx/decorations/9piece0_gray.png\""
+      },
+      {
+        "name": "sprite_highlight_filename",
+        "typ": "string",
+        "default": "\"data/ui_gfx/decorations/9piece0_gray.png\""
+      }
+    ],
+    "desc": "",
+    "rets": []
+  },
+  {
+    "fn_name": "GuiTooltip",
+    "args": [
+      {
+        "name": "gui",
+        "typ": "obj",
+        "default": null
+      },
+      {
+        "name": "text",
+        "typ": "string",
+        "default": null
+      },
+      {
+        "name": "description",
+        "typ": "string",
+        "default": null
+      }
+    ],
+    "desc": "",
+    "rets": []
+  },
+  {
+    "fn_name": "GuiBeginScrollContainer",
+    "args": [
+      {
+        "name": "gui",
+        "typ": "obj",
+        "default": null
+      },
+      {
+        "name": "id",
+        "typ": "int",
+        "default": null
+      },
+      {
+        "name": "x",
+        "typ": "number",
+        "default": null
+      },
+      {
+        "name": "y",
+        "typ": "number",
+        "default": null
+      },
+      {
+        "name": "width",
+        "typ": "number",
+        "default": null
+      },
+      {
+        "name": "height",
+        "typ": "number",
+        "default": null
+      },
+      {
+        "name": "scrollbar_gamepad_focusable",
+        "typ": "bool",
+        "default": "true"
+      },
+      {
+        "name": "margin_x",
+        "typ": "number",
+        "default": "2"
+      },
+      {
+        "name": "margin_y",
+        "typ": "number",
+        "default": "2"
+      }
+    ],
+    "desc": "",
+    "rets": []
+  },
+  {
+    "fn_name": "GuiEndScrollContainer",
+    "args": [
+      {
+        "name": "gui",
+        "typ": "obj",
+        "default": null
+      }
+    ],
+    "desc": "",
+    "rets": []
+  },
+  {
+    "fn_name": "GuiLayoutBeginHorizontal",
+    "args": [
+      {
+        "name": "gui",
+        "typ": "obj",
+        "default": null
+      },
+      {
+        "name": "x",
+        "typ": "number",
+        "default": null
+      },
+      {
+        "name": "y",
+        "typ": "number",
+        "default": null
+      },
+      {
+        "name": "position_in_ui_scale",
+        "typ": "bool",
+        "default": "false"
+      },
+      {
+        "name": "margin_x",
+        "typ": "number",
+        "default": "2"
+      },
+      {
+        "name": "margin_y",
+        "typ": "number",
+        "default": "2"
+      }
+    ],
+    "desc": "",
+    "rets": []
+  },
+  {
+    "fn_name": "GuiLayoutBeginVertical",
+    "args": [
+      {
+        "name": "gui",
+        "typ": "obj",
+        "default": null
+      },
+      {
+        "name": "x",
+        "typ": "number",
+        "default": null
+      },
+      {
+        "name": "y",
+        "typ": "number",
+        "default": null
+      },
+      {
+        "name": "position_in_ui_scale",
+        "typ": "bool",
+        "default": "false"
+      },
+      {
+        "name": "margin_x",
+        "typ": "number",
+        "default": "0"
+      },
+      {
+        "name": "margin_y",
+        "typ": "number",
+        "default": "0"
+      }
+    ],
+    "desc": "",
+    "rets": []
+  },
+  {
+    "fn_name": "GuiLayoutAddHorizontalSpacing",
+    "args": [
+      {
+        "name": "gui",
+        "typ": "obj",
+        "default": null
+      },
+      {
+        "name": "amount",
+        "typ": "number",
+        "default": "optional"
+      }
+    ],
+    "desc": "",
+    "rets": []
+  },
+  {
+    "fn_name": "GuiLayoutAddVerticalSpacing",
+    "args": [
+      {
+        "name": "gui",
+        "typ": "obj",
+        "default": null
+      },
+      {
+        "name": "amount",
+        "typ": "number",
+        "default": "optional"
+      }
+    ],
+    "desc": "",
+    "rets": []
+  },
+  {
+    "fn_name": "GuiLayoutEnd",
+    "args": [
+      {
+        "name": "gui",
+        "typ": "obj",
+        "default": null
+      }
+    ],
+    "desc": "",
+    "rets": []
+  },
+  {
+    "fn_name": "GuiLayoutBeginLayer",
+    "args": [
+      {
+        "name": "gui",
+        "typ": "obj",
+        "default": null
+      }
+    ],
+    "desc": "",
+    "rets": []
+  },
+  {
+    "fn_name": "GuiLayoutEndLayer",
+    "args": [
+      {
+        "name": "gui",
+        "typ": "obj",
+        "default": null
+      }
+    ],
+    "desc": "",
+    "rets": []
+  },
+  {
+    "fn_name": "GuiGetScreenDimensions",
+    "args": [
+      {
+        "name": "gui",
+        "typ": "obj",
+        "default": null
+      }
+    ],
+    "desc": "",
+    "rets": [
+      {
+        "name": "width",
+        "typ": "number",
+        "optional": false,
+        "is_vec": false
+      },
+      {
+        "name": "height",
+        "typ": "number",
+        "optional": false,
+        "is_vec": false
+      }
+    ]
+  },
+  {
+    "fn_name": "GuiGetTextDimensions",
+    "args": [
+      {
+        "name": "gui",
+        "typ": "obj",
+        "default": null
+      },
+      {
+        "name": "text",
+        "typ": "string",
+        "default": null
+      },
+      {
+        "name": "scale",
+        "typ": "number",
+        "default": "1"
+      },
+      {
+        "name": "line_spacing",
+        "typ": "number",
+        "default": "2"
+      },
+      {
+        "name": "font",
+        "typ": "string",
+        "default": "\"\""
+      },
+      {
+        "name": "font_is_pixel_font",
+        "typ": "bool",
+        "default": "true"
+      }
+    ],
+    "desc": "",
+    "rets": [
+      {
+        "name": "width",
+        "typ": "number",
+        "optional": false,
+        "is_vec": false
+      },
+      {
+        "name": "height",
+        "typ": "number",
+        "optional": false,
+        "is_vec": false
+      }
+    ]
+  },
+  {
+    "fn_name": "GuiGetImageDimensions",
+    "args": [
+      {
+        "name": "gui",
+        "typ": "obj",
+        "default": null
+      },
+      {
+        "name": "image_filename",
+        "typ": "string",
+        "default": null
+      },
+      {
+        "name": "scale",
+        "typ": "number",
+        "default": "1"
+      }
+    ],
+    "desc": "",
+    "rets": [
+      {
+        "name": "width",
+        "typ": "number",
+        "optional": false,
+        "is_vec": false
+      },
+      {
+        "name": "height",
+        "typ": "number",
+        "optional": false,
+        "is_vec": false
+      }
+    ]
+  },
+  {
+    "fn_name": "GuiGetPreviousWidgetInfo",
+    "args": [
+      {
+        "name": "gui",
+        "typ": "obj",
+        "default": null
+      }
+    ],
+    "desc": "",
+    "rets": [
+      {
+        "name": "clicked",
+        "typ": "bool",
+        "optional": false,
+        "is_vec": false
+      },
+      {
+        "name": " right_clicked",
+        "typ": "bool",
+        "optional": false,
+        "is_vec": false
+      },
+      {
+        "name": " hovered",
+        "typ": "bool",
+        "optional": false,
+        "is_vec": false
+      },
+      {
+        "name": " x",
+        "typ": "number",
+        "optional": false,
+        "is_vec": false
+      },
+      {
+        "name": " y",
+        "typ": "number",
+        "optional": false,
+        "is_vec": false
+      },
+      {
+        "name": " width",
+        "typ": "number",
+        "optional": false,
+        "is_vec": false
+      },
+      {
+        "name": " height",
+        "typ": "number",
+        "optional": false,
+        "is_vec": false
+      },
+      {
+        "name": " draw_x",
+        "typ": "number",
+        "optional": false,
+        "is_vec": false
+      },
+      {
+        "name": " draw_y",
+        "typ": "number",
+        "optional": false,
+        "is_vec": false
+      },
+      {
+        "name": " draw_width",
+        "typ": "number",
+        "optional": false,
+        "is_vec": false
+      },
+      {
+        "name": " draw_height",
+        "typ": "number",
+        "optional": false,
+        "is_vec": false
+      }
+    ]
+  },
+  {
+    "fn_name": "GameIsBetaBuild",
+    "args": [],
+    "desc": "",
+    "rets": [
+      {
+        "name": null,
+        "typ": "bool",
+        "optional": false,
+        "is_vec": false
+      }
+    ]
+  },
+  {
+    "fn_name": "DebugGetIsDevBuild",
+    "args": [],
+    "desc": "",
+    "rets": [
+      {
+        "name": null,
+        "typ": "bool",
+        "optional": false,
+        "is_vec": false
+      }
+    ]
+  },
+  {
+    "fn_name": "DebugEnableTrailerMode",
+    "args": [],
+    "desc": "",
+    "rets": []
+  },
+  {
+    "fn_name": "GameGetIsTrailerModeEnabled",
+    "args": [],
+    "desc": "",
+    "rets": [
+      {
+        "name": null,
+        "typ": "bool",
+        "optional": false,
+        "is_vec": false
+      }
+    ]
+  },
+  {
+    "fn_name": "Debug_SaveTestPlayer",
+    "args": [],
+    "desc": "",
+    "rets": []
+  },
+  {
+    "fn_name": "DebugBiomeMapGetFilename",
+    "args": [
+      {
+        "name": "x",
+        "typ": "number",
+        "default": "camera_x"
+      },
+      {
+        "name": "y",
+        "typ": "number",
+        "default": "camera_y"
+      }
+    ],
+    "desc": "",
+    "rets": [
+      {
+        "name": null,
+        "typ": "string",
+        "optional": false,
+        "is_vec": false
+      }
+    ]
+  },
+  {
+    "fn_name": "EntityConvertToMaterial",
+    "args": [
+      {
+        "name": "entity_id",
+        "typ": "entity_id",
+        "default": null
+      },
+      {
+        "name": "material",
+        "typ": "string",
+        "default": null
+      },
+      {
+        "name": "use_material_colors",
+        "typ": "bool",
+        "default": "true"
+      }
+    ],
+    "desc": "",
+    "rets": []
+  },
+  {
+    "fn_name": "ConvertEverythingToGold",
+    "args": [
+      {
+        "name": "material_dynamic",
+        "typ": "string",
+        "default": "\"\""
+      },
+      {
+        "name": "material_static",
+        "typ": "string",
+        "default": "\"\""
+      }
+    ],
+    "desc": "",
+    "rets": []
+  },
+  {
+    "fn_name": "ConvertMaterialEverywhere",
+    "args": [
+      {
+        "name": "material_from_type",
+        "typ": "int",
+        "default": null
+      },
+      {
+        "name": "material_to_type",
+        "typ": "int",
+        "default": null
+      }
+    ],
+    "desc": "",
+    "rets": []
+  },
+  {
+    "fn_name": "ConvertMaterialOnAreaInstantly",
+    "args": [
+      {
+        "name": "area_x",
+        "typ": "int",
+        "default": null
+      },
+      {
+        "name": "area_y",
+        "typ": "int",
+        "default": null
+      },
+      {
+        "name": "area_w",
+        "typ": "int",
+        "default": null
+      },
+      {
+        "name": "area_h",
+        "typ": "int",
+        "default": null
+      },
+      {
+        "name": "material_from_type",
+        "typ": "int",
+        "default": null
+      },
+      {
+        "name": "material_to_type",
+        "typ": "int",
+        "default": null
+      },
+      {
+        "name": "trim_box2d",
+        "typ": "bool",
+        "default": null
+      },
+      {
+        "name": "update_edge_graphics_dummy",
+        "typ": "bool",
+        "default": null
+      }
+    ],
+    "desc": "",
+    "rets": []
+  },
+  {
+    "fn_name": "LoadRagdoll",
+    "args": [
+      {
+        "name": "filename",
+        "typ": "string",
+        "default": null
+      },
+      {
+        "name": "pos_x",
+        "typ": "number",
+        "default": null
+      },
+      {
+        "name": "pos_y",
+        "typ": "number",
+        "default": null
+      },
+      {
+        "name": "material",
+        "typ": "string",
+        "default": "\"meat\""
+      },
+      {
+        "name": "scale_x",
+        "typ": "number",
+        "default": "1"
+      },
+      {
+        "name": "impulse_x",
+        "typ": "number",
+        "default": "0"
+      },
+      {
+        "name": "impulse_y",
+        "typ": "number",
+        "default": "0"
+      }
+    ],
+    "desc": "",
+    "rets": []
+  },
+  {
+    "fn_name": "GetDailyPracticeRunSeed",
+    "args": [],
+    "desc": "",
+    "rets": [
+      {
+        "name": null,
+        "typ": "int",
+        "optional": false,
+        "is_vec": false
+      }
+    ]
+  },
+  {
+    "fn_name": "ModIsEnabled",
+    "args": [
+      {
+        "name": "mod_id",
+        "typ": "string",
+        "default": null
+      }
+    ],
+    "desc": "",
+    "rets": [
+      {
+        "name": null,
+        "typ": "bool",
+        "optional": false,
+        "is_vec": false
+      }
+    ]
+  },
+  {
+    "fn_name": "ModGetActiveModIDs",
+    "args": [],
+    "desc": "",
+    "rets": [
+      {
+        "name": null,
+        "typ": "string",
+        "optional": false,
+        "is_vec": true
+      }
+    ]
+  },
+  {
+    "fn_name": "ModGetAPIVersion",
+    "args": [],
+    "desc": "",
+    "rets": [
+      {
+        "name": null,
+        "typ": "int",
+        "optional": false,
+        "is_vec": false
+      }
+    ]
+  },
+  {
+    "fn_name": "ModDoesFileExist",
+    "args": [
+      {
+        "name": "filename",
+        "typ": "string",
+        "default": null
+      }
+    ],
+    "desc": "",
+    "rets": [
+      {
+        "name": null,
+        "typ": "bool",
+        "optional": false,
+        "is_vec": false
+      }
+    ]
+  },
+  {
+    "fn_name": "ModMaterialFilesGet",
+    "args": [],
+    "desc": "",
+    "rets": [
+      {
+        "name": null,
+        "typ": "string",
+        "optional": false,
+        "is_vec": true
+      }
+    ]
+  },
+  {
+    "fn_name": "ModSettingRemove",
+    "args": [
+      {
+        "name": "id",
+        "typ": "string",
+        "default": null
+      }
+    ],
+    "desc": "",
+    "rets": [
+      {
+        "name": "was_removed",
+        "typ": "bool",
+        "optional": false,
+        "is_vec": false
+      }
+    ]
+  },
+  {
+    "fn_name": "ModSettingGetCount",
+    "args": [],
+    "desc": "",
+    "rets": [
+      {
+        "name": null,
+        "typ": "int",
+        "optional": false,
+        "is_vec": false
+      }
+    ]
+  },
+  {
+    "fn_name": "StreamingGetIsConnected",
+    "args": [],
+    "desc": "",
+    "rets": [
+      {
+        "name": null,
+        "typ": "bool",
+        "optional": false,
+        "is_vec": false
+      }
+    ]
+  },
+  {
+    "fn_name": "StreamingGetConnectedChannelName",
+    "args": [],
+    "desc": "",
+    "rets": [
+      {
+        "name": null,
+        "typ": "string",
+        "optional": false,
+        "is_vec": false
+      }
+    ]
+  },
+  {
+    "fn_name": "StreamingGetVotingCycleDurationFrames",
+    "args": [],
+    "desc": "",
+    "rets": [
+      {
+        "name": null,
+        "typ": "int",
+        "optional": false,
+        "is_vec": false
+      }
+    ]
+  },
+  {
+    "fn_name": "StreamingGetRandomViewerName",
+    "args": [],
+    "desc": "",
+    "rets": [
+      {
+        "name": null,
+        "typ": "string",
+        "optional": false,
+        "is_vec": false
+      }
+    ]
+  },
+  {
+    "fn_name": "StreamingGetSettingsGhostsNamedAfterViewers",
+    "args": [],
+    "desc": "",
+    "rets": [
+      {
+        "name": null,
+        "typ": "bool",
+        "optional": false,
+        "is_vec": false
+      }
+    ]
+  },
+  {
+    "fn_name": "StreamingSetCustomPhaseDurations",
+    "args": [
+      {
+        "name": "time_between_votes_seconds",
+        "typ": "number",
+        "default": null
+      },
+      {
+        "name": "time_voting_seconds",
+        "typ": "number",
+        "default": null
+      }
+    ],
+    "desc": "",
+    "rets": []
+  },
+  {
+    "fn_name": "StreamingForceNewVoting",
+    "args": [],
+    "desc": "",
+    "rets": []
+  },
+  {
+    "fn_name": "StreamingSetVotingEnabled",
+    "args": [
+      {
+        "name": "enabled",
+        "typ": "bool",
+        "default": null
+      }
+    ],
+    "desc": "",
+    "rets": []
+  },
+  {
+    "fn_name": "ModLuaFileAppend",
+    "args": [
+      {
+        "name": "to_filename",
+        "typ": "string",
+        "default": null
+      },
+      {
+        "name": "from_filename",
+        "typ": "string",
+        "default": null
+      }
+    ],
+    "desc": "",
+    "rets": []
+  },
+  {
+    "fn_name": "ModLuaFileGetAppends",
+    "args": [
+      {
+        "name": "filename",
+        "typ": "string",
+        "default": null
+      }
+    ],
+    "desc": "",
+    "rets": [
+      {
+        "name": null,
+        "typ": "string",
+        "optional": false,
+        "is_vec": true
+      }
+    ]
+  },
+  {
+    "fn_name": "ModLuaFileSetAppends",
+    "args": [
+      {
+        "name": "filename",
+        "typ": "string",
+        "default": null
+      }
+    ],
+    "desc": "",
+    "rets": []
+  },
+  {
+    "fn_name": "ModTextFileGetContent",
+    "args": [
+      {
+        "name": "filename",
+        "typ": "string",
+        "default": null
+      }
+    ],
+    "desc": "",
+    "rets": [
+      {
+        "name": null,
+        "typ": "string",
+        "optional": false,
+        "is_vec": false
+      }
+    ]
+  },
+  {
+    "fn_name": "ModTextFileSetContent",
+    "args": [
+      {
+        "name": "filename",
+        "typ": "string",
+        "default": null
+      },
+      {
+        "name": "new_content",
+        "typ": "string",
+        "default": null
+      }
+    ],
+    "desc": "",
+    "rets": []
+  },
+  {
+    "fn_name": "ModTextFileWhoSetContent",
+    "args": [
+      {
+        "name": "filename",
+        "typ": "string",
+        "default": null
+      }
+    ],
+    "desc": "",
+    "rets": [
+      {
+        "name": null,
+        "typ": "string",
+        "optional": false,
+        "is_vec": false
+      }
+    ]
+  },
+  {
+    "fn_name": "ModImageMakeEditable",
+    "args": [
+      {
+        "name": "filename",
+        "typ": "string",
+        "default": null
+      },
+      {
+        "name": "width",
+        "typ": "int",
+        "default": null
+      },
+      {
+        "name": "height",
+        "typ": "int",
+        "default": null
+      }
+    ],
+    "desc": "",
+    "rets": [
+      {
+        "name": "id",
+        "typ": "int",
+        "optional": false,
+        "is_vec": false
+      },
+      {
+        "name": "w",
+        "typ": "int",
+        "optional": false,
+        "is_vec": false
+      },
+      {
+        "name": "h",
+        "typ": "int",
+        "optional": false,
+        "is_vec": false
+      }
+    ]
+  },
+  {
+    "fn_name": "ModImageIdFromFilename",
+    "args": [
+      {
+        "name": "filename",
+        "typ": "string",
+        "default": null
+      }
+    ],
+    "desc": "",
+    "rets": [
+      {
+        "name": "id",
+        "typ": "int",
+        "optional": false,
+        "is_vec": false
+      },
+      {
+        "name": "w",
+        "typ": "int",
+        "optional": false,
+        "is_vec": false
+      },
+      {
+        "name": "h",
+        "typ": "int",
+        "optional": false,
+        "is_vec": false
+      }
+    ]
+  },
+  {
+    "fn_name": "ModImageGetPixel",
+    "args": [
+      {
+        "name": "id",
+        "typ": "int",
+        "default": null
+      },
+      {
+        "name": "x",
+        "typ": "int",
+        "default": null
+      },
+      {
+        "name": "y",
+        "typ": "int",
+        "default": null
+      }
+    ],
+    "desc": "",
+    "rets": [
+      {
+        "name": null,
+        "typ": "color",
+        "optional": false,
+        "is_vec": false
+      }
+    ]
+  },
+  {
+    "fn_name": "ModImageSetPixel",
+    "args": [
+      {
+        "name": "id",
+        "typ": "int",
+        "default": null
+      },
+      {
+        "name": "x",
+        "typ": "int",
+        "default": null
+      },
+      {
+        "name": "y",
+        "typ": "int",
+        "default": null
+      },
+      {
+        "name": "color",
+        "typ": "color",
+        "default": null
+      }
+    ],
+    "desc": "",
+    "rets": []
+  },
+  {
+    "fn_name": "ModImageWhoSetContent",
+    "args": [
+      {
+        "name": "filename",
+        "typ": "string",
+        "default": null
+      }
+    ],
+    "desc": "",
+    "rets": [
+      {
+        "name": null,
+        "typ": "string",
+        "optional": false,
+        "is_vec": false
+      }
+    ]
+  },
+  {
+    "fn_name": "ModImageDoesExist",
+    "args": [
+      {
+        "name": "filename",
+        "typ": "string",
+        "default": null
+      }
+    ],
+    "desc": "",
+    "rets": [
+      {
+        "name": null,
+        "typ": "bool",
+        "optional": false,
+        "is_vec": false
+      }
+    ]
+  },
+  {
+    "fn_name": "ModMagicNumbersFileAdd",
+    "args": [
+      {
+        "name": "filename",
+        "typ": "string",
+        "default": null
+      }
+    ],
+    "desc": "",
+    "rets": []
+  },
+  {
+    "fn_name": "ModMaterialsFileAdd",
+    "args": [
+      {
+        "name": "filename",
+        "typ": "string",
+        "default": null
+      }
+    ],
+    "desc": "",
+    "rets": []
+  },
+  {
+    "fn_name": "ModRegisterAudioEventMappings",
+    "args": [
+      {
+        "name": "filename",
+        "typ": "string",
+        "default": null
+      }
+    ],
+    "desc": "",
+    "rets": []
+  },
+  {
+    "fn_name": "ModRegisterMusicBank",
+    "args": [
+      {
+        "name": "filename",
+        "typ": "string",
+        "default": null
+      }
+    ],
+    "desc": "",
+    "rets": []
+  },
+  {
+    "fn_name": "ModDevGenerateSpriteUVsForDirectory",
+    "args": [
+      {
+        "name": "directory_path",
+        "typ": "string",
+        "default": null
+      },
+      {
+        "name": "override_existing",
+        "typ": "bool",
+        "default": "false"
+      }
+    ],
+    "desc": "",
+    "rets": []
+  },
+  {
+    "fn_name": "RegisterProjectile",
+    "args": [
+      {
+        "name": "entity_filename",
+        "typ": "string",
+        "default": null
+      }
+    ],
+    "desc": "",
+    "rets": []
+  },
+  {
+    "fn_name": "RegisterGunAction",
+    "args": [],
+    "desc": "",
+    "rets": []
+  },
+  {
+    "fn_name": "RegisterGunShotEffects",
+    "args": [],
+    "desc": "",
+    "rets": []
+  },
+  {
+    "fn_name": "BeginProjectile",
+    "args": [
+      {
+        "name": "entity_filename",
+        "typ": "string",
+        "default": null
+      }
+    ],
+    "desc": "",
+    "rets": []
+  },
+  {
+    "fn_name": "EndProjectile",
+    "args": [],
+    "desc": "",
+    "rets": []
+  },
+  {
+    "fn_name": "BeginTriggerTimer",
+    "args": [
+      {
+        "name": "timeout_frames",
+        "typ": "int",
+        "default": null
+      }
+    ],
+    "desc": "",
+    "rets": []
+  },
+  {
+    "fn_name": "BeginTriggerHitWorld",
+    "args": [],
+    "desc": "",
+    "rets": []
+  },
+  {
+    "fn_name": "BeginTriggerDeath",
+    "args": [],
+    "desc": "",
+    "rets": []
+  },
+  {
+    "fn_name": "EndTrigger",
+    "args": [],
+    "desc": "",
+    "rets": []
+  },
+  {
+    "fn_name": "SetProjectileConfigs",
+    "args": [],
+    "desc": "",
+    "rets": []
+  },
+  {
+    "fn_name": "StartReload",
+    "args": [
+      {
+        "name": "reload_time",
+        "typ": "int",
+        "default": null
+      }
+    ],
+    "desc": "",
+    "rets": []
+  },
+  {
+    "fn_name": "ActionUsesRemainingChanged",
+    "args": [
+      {
+        "name": "inventoryitem_id",
+        "typ": "int",
+        "default": null
+      },
+      {
+        "name": "uses_remaining",
+        "typ": "int",
+        "default": null
+      }
+    ],
+    "desc": "",
+    "rets": [
+      {
+        "name": "uses_remaining_reduced",
+        "typ": "bool",
+        "optional": false,
+        "is_vec": false
+      }
+    ]
+  },
+  {
+    "fn_name": "ActionUsed",
+    "args": [
+      {
+        "name": "inventoryitem_id",
+        "typ": "int",
+        "default": null
+      }
+    ],
+    "desc": "",
+    "rets": []
+  },
+  {
+    "fn_name": "LogAction",
+    "args": [
+      {
+        "name": "action_name",
+        "typ": "string",
+        "default": null
+      }
+    ],
+    "desc": "",
+    "rets": []
+  },
+  {
+    "fn_name": "OnActionPlayed",
+    "args": [
+      {
+        "name": "action_id",
+        "typ": "string",
+        "default": null
+      }
+    ],
+    "desc": "",
+    "rets": []
+  },
+  {
+    "fn_name": "OnNotEnoughManaForAction",
+    "args": [],
+    "desc": "",
+    "rets": []
+  },
+  {
+    "fn_name": "BaabInstruction",
+    "args": [
+      {
+        "name": "name",
+        "typ": "string",
+        "default": null
+      }
+    ],
+    "desc": "",
+    "rets": []
+  },
+  {
+    "fn_name": "SetValueNumber",
+    "args": [
+      {
+        "name": "key",
+        "typ": "string",
+        "default": null
+      },
+      {
+        "name": "value",
+        "typ": "number",
+        "default": null
+      }
+    ],
+    "desc": "",
+    "rets": []
+  },
+  {
+    "fn_name": "GetValueNumber",
+    "args": [
+      {
+        "name": "key",
+        "typ": "string",
+        "default": null
+      },
+      {
+        "name": "default_value",
+        "typ": "number",
+        "default": null
+      }
+    ],
+    "desc": "",
+    "rets": [
+      {
+        "name": null,
+        "typ": "number",
+        "optional": false,
+        "is_vec": false
+      }
+    ]
+  },
+  {
+    "fn_name": "SetValueInteger",
+    "args": [
+      {
+        "name": "key",
+        "typ": "string",
+        "default": null
+      },
+      {
+        "name": "value",
+        "typ": "int",
+        "default": null
+      }
+    ],
+    "desc": "",
+    "rets": []
+  },
+  {
+    "fn_name": "GetValueInteger",
+    "args": [
+      {
+        "name": "key",
+        "typ": "string",
+        "default": null
+      },
+      {
+        "name": "default_value",
+        "typ": "int",
+        "default": null
+      }
+    ],
+    "desc": "",
+    "rets": [
+      {
+        "name": null,
+        "typ": "int",
+        "optional": false,
+        "is_vec": false
+      }
+    ]
+  },
+  {
+    "fn_name": "SetValueBool",
+    "args": [
+      {
+        "name": "key",
+        "typ": "string",
+        "default": null
+      },
+      {
+        "name": "value",
+        "typ": "number",
+        "default": null
+      }
+    ],
+    "desc": "",
+    "rets": []
+  },
+  {
+    "fn_name": "GetValueBool",
+    "args": [
+      {
+        "name": "key",
+        "typ": "string",
+        "default": null
+      },
+      {
+        "name": "default_value",
+        "typ": "number",
+        "default": null
+      }
+    ],
+    "desc": "",
+    "rets": [
+      {
+        "name": null,
+        "typ": "bool",
+        "optional": false,
+        "is_vec": false
+      }
+    ]
+  }
+]
