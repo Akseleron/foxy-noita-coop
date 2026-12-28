@@ -228,6 +228,9 @@ impl EntitySync {
                             shared::SpawnOnce::Enemy(file, drops_gold, offending_peer) => {
                                 if let Ok(entity) = EntityID::load(file, Some(x), Some(y)) {
                                     entity.add_tag("ew_no_enemy_sync")?;
+                                    // This copy only replays death effects outside the original
+                                    // interest area. Its owner already supplied any shared gold.
+                                    entity.add_tag("ew_foxy_replayed_enemy_death")?;
                                     diff_model::init_remote_entity(
                                         entity,
                                         None,

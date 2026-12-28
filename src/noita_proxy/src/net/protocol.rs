@@ -5,10 +5,9 @@ use super::{decompress_bounded, messages::NetMsg};
 const MAGIC: &[u8; 4] = b"FEW5";
 pub(super) mod compact;
 mod fixed;
-// Revision 5 is the first GitHub release. Revision 4 accepts the old
-// update-offer catalogue and ships a different set of gameplay scripts.
-// Refuse it in the greeting, before either proxy offers a world.
-const REVISION: u8 = 5;
+// Revision 6 requires the 5.4.2 gold fixes on both sides. A v5 peer
+// could apply the world before its gameplay file mismatch was visible.
+const REVISION: u8 = 6;
 pub(super) const HEADER: usize = 56;
 pub(super) const MAX_BODY: usize = 16 * 1024 * 1024;
 pub(super) const FRAGMENT: usize = 24 * 1024;
@@ -138,14 +137,14 @@ impl Header {
         bytes
     }
 
-    /// One negative response to an first FEW5/2, /3 or /4 greeting. No legacy
+    /// One negative response to an initial FEW5/2 through /5 greeting. No legacy
     /// record enters the application parser or becomes session state.
     pub(super) fn reject_legacy_greeting(bytes: &[u8], local: u64, run: Run) -> Option<Self> {
         if bytes.len() != HEADER || bytes[5] != Kind::Hello as u8 {
             return None;
         }
         let revision = bytes[4];
-        if !matches!(revision, 2..=4) {
+        if !matches!(revision, 2..=5) {
             return None;
         }
         let (old, _) = Self::parse_revision(bytes, revision).ok()?;
@@ -447,7 +446,7 @@ mod tests {
         };
         let raw = header.write(&[]);
         assert_eq!(raw.len(), 56);
-        assert_eq!(&raw[..8], b"FEW5\x05\x00\xff\xff");
+        assert_eq!(&raw[..8], b"FEW5\x06\x00\xff\xff");
         let mut old = raw.clone();
         old[7] = 0x7f;
         assert!(Header::parse(&old).is_err());
@@ -470,6 +469,8 @@ mod tests {
         other[4] = 3; // no generation on die kicks
         assert_eq!(Header::parse(&other), Err(Fault::Version));
         other[4] = 4; // old update offers and gameplay files
+        assert_eq!(Header::parse(&other), Err(Fault::Version));
+        other[4] = 5; // 5.4.0 can duplicate currency when replaying distant deaths
         assert_eq!(Header::parse(&other), Err(Fault::Version));
         other[4] = REVISION + 1;
         assert_eq!(Header::parse(&other), Err(Fault::Version));

@@ -1,10 +1,13 @@
 # Release notes
 
-## 5.4.1-test · Duplicate delivery and updates
+## 5.4.2-test · Gold, duplicate delivery and updates
 
+- Gold events can use the existing connection when a damage callback runs during entity synchronisation. This fixes a case where remote players missed drops.
+- Replaying a distant enemy death when a player returns no longer creates a second reward. Ordinary local drops and death effects still run.
+- Direct connections now reject the incompatible 5.4.0 game before world transfer. Everyone needs 5.4.2. A host may keep waiting if an old guest does not respond.
 - The proxy promptly acknowledges a duplicate action even when sending an ordinary message in the same direction. The gameplay action is applied once.
 - The release check accepts compressed GitHub API responses. The update panel and installation guide explain how to repair damaged files.
-- The package version is 5.4.1. Both the game component and starter remain at 5.4.0. Keep the original folder and update from 5.4.0-test between runs.
+- The package version is 5.4.2. The game is 5.4.2. The starter remains at 5.4.0. Everyone must update together. Keep the original folder and update from 5.4.0-test between runs.
 - Gameplay and action ordering are unchanged. Under severe packet loss, shots may still be delayed by several seconds.
 
 ## 5.4.0-test · First GitHub prerelease

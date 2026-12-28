@@ -11,6 +11,9 @@ pub const INDEX_LIMIT: u64 = 512 * 1024;
 pub const ZIP_LIMIT: u64 = 128 * 1024 * 1024;
 pub const ROOT: &str = ".foxy-updates";
 pub const BASE: Version = Version([5, 4, 0]);
+// Unsigned development proxies must advertise the game they actually ship.
+// The first supported starter and the signed upgrade floor stay at 5.4.0.
+const BASE_GAME: Version = Version([5, 4, 2]);
 pub const BASE_TEST: bool = true;
 const PUBLISHER: &[u8; 32] = include_bytes!("publisher.pub");
 
@@ -135,7 +138,7 @@ static CURRENT: std::sync::OnceLock<Identity> = std::sync::OnceLock::new();
 const DEFAULT: Identity = Identity {
     version: BASE,
     test: BASE_TEST,
-    game: BASE,
+    game: BASE_GAME,
     launcher: BASE,
     mod_sha: None,
 };

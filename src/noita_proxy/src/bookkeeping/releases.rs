@@ -87,8 +87,9 @@ mod tests {
     #[test]
     fn exact_release_identity() {
         let version = Version::network();
-        assert_eq!(version.to_string(), "v5.4.0");
-        assert_eq!(Version::parse_from_display("v5.4.0"), Some(version));
+        assert_eq!(version.to_string(), "v5.4.2");
+        assert_eq!(Version::parse_from_display("v5.4.2"), Some(version));
+        assert_ne!(Version::parse_from_display("v5.4.0"), Some(version));
         for v in [
             "v5.0",
             "v5.4.0.1",

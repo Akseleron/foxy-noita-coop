@@ -342,6 +342,12 @@ fn netmanager_recv(_lua: LuaState) -> eyre::Result<Option<RawString>> {
     let mut binding = try_lock_netmanager()?;
     let netmanager = binding.as_mut().ok_or_eyre("Netmanager not available")?;
     while let Some(msg) = netmanager.try_recv()? {
+        let _writes = match &msg {
+            NoitaInbound::ProxyToDes(_) | NoitaInbound::RemoteMessage { .. } => {
+                Some(netmanager.allow_callback_writes()?)
+            }
+            _ => None,
+        };
         match msg {
             NoitaInbound::RawMessage(vec) => return Ok(Some(vec.into())),
             NoitaInbound::Ready { .. } => {
@@ -388,15 +394,25 @@ fn netmanager_recv(_lua: LuaState) -> eyre::Result<Option<RawString>> {
 }
 
 fn netmanager_send(lua: LuaState) -> eyre::Result<()> {
-    let arg = lua.to_raw_string(1)?;
+    send_raw(lua.to_raw_string(1)?)
+}
+
+fn send_raw(arg: Vec<u8>) -> eyre::Result<()> {
+    let message = NoitaOutbound::Raw(arg);
+    if let Some(result) = net::callback_write(Some(&message)) {
+        return result;
+    }
     let mut binding = try_lock_netmanager()?;
     let netmanager = binding.as_mut().ok_or_eyre("Netmanager not available")?;
-    netmanager.send(&NoitaOutbound::Raw(arg))?;
+    netmanager.send(&message)?;
 
     Ok(())
 }
 
 fn netmanager_flush(_lua: LuaState) -> eyre::Result<()> {
+    if let Some(result) = net::callback_write(None) {
+        return result;
+    }
     let mut binding = try_lock_netmanager()?;
     let netmanager = binding.as_mut().ok_or_eyre("Netmanager not available")?;
     netmanager.flush()
@@ -439,6 +455,7 @@ fn with_every_module(
     let _lock = IN_MODULE_LOCK.lock().unwrap();
     let mut temp = try_lock_netmanager()?;
     let net = temp.as_mut().ok_or_eyre("Netmanager not available")?;
+    let _writes = net.allow_callback_writes()?;
     ExtState::with_global(|state| {
         let mut ctx = ModuleCtx {
             net,
@@ -884,6 +901,7 @@ pub unsafe extern "C" fn luaopen_ewext(lua: *mut lua_State) -> c_int {
                     .ok_or_eyre("No entity sync module loaded")?;
                 let mut temp = try_lock_netmanager()?;
                 let net = temp.as_mut().ok_or_eyre("Netmanager not available")?;
+                let _writes = net.allow_callback_writes()?;
                 if is_mine {
                     entity_sync.open_chest(
                         net,
@@ -913,6 +931,7 @@ pub unsafe extern "C" fn luaopen_ewext(lua: *mut lua_State) -> c_int {
                 let y = lua.to_number(2);
                 let mut temp = try_lock_netmanager()?;
                 let net = temp.as_mut().ok_or_eyre("Netmanager not available")?;
+                let _writes = net.allow_callback_writes()?;
                 for peer in state.player_entity_map.left_values() {
                     if *peer != my_peer_id() {
                         net.send(&NoitaOutbound::RemoteMessage {
@@ -964,8 +983,35 @@ pub unsafe extern "C" fn luaopen_ewext(lua: *mut lua_State) -> c_int {
 mod peer_metadata_tests {
     use super::*;
 
+    static TEST_BRIDGE: Mutex<()> = Mutex::new(());
+
+    #[test]
+    fn nested_raw_during_dispatch_keeps_the_next_inbound_record() {
+        let _serial = TEST_BRIDGE.lock().unwrap();
+        let unused = LuaState::new(std::ptr::null_mut());
+        let (net, mut proxy) = net::tests::pair();
+        let mut slot = try_lock_netmanager().unwrap();
+        assert!(slot.is_none());
+        *slot = Some(net);
+        proxy.write(&NoitaInbound::RawMessage(vec![5, 0, 42])).unwrap();
+        proxy.flush().unwrap();
+        {
+            let _scope = slot.as_ref().unwrap().allow_callback_writes().unwrap();
+            assert_eq!(netmanager_recv(unused).err().unwrap().to_string(),
+                       "Netmanager mutex already locked");
+            send_raw(vec![6, 0, 7]).unwrap();
+            netmanager_flush(unused).unwrap();
+        }
+        let mut net = slot.take().unwrap();
+        drop(slot);
+        assert!(matches!(net.recv().unwrap(), NoitaInbound::RawMessage(v) if v == [5, 0, 42]));
+        assert!(matches!(proxy.read().unwrap(), NoitaOutbound::Raw(v) if v == [6, 0, 7]));
+        assert!(send_raw(vec![6, 0, 9]).is_err());
+    }
+
     #[test]
     fn early_continue_has_no_bridge_and_does_not_poison_future_calls() {
+        let _serial = TEST_BRIDGE.lock().unwrap();
         // Receive and flush do not touch the Lua stack. A failed Ready
         // handshake leaves the slot empty until a verified process starts.
         let unused = LuaState::new(std::ptr::null_mut());

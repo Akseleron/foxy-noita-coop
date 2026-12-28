@@ -19,10 +19,15 @@ end
 
 function do_money_drop(amount_multiplier, trick_kill)
     local monster = GetUpdatedEntityID()
+    if GlobalsGetValue("ew_foxy_gold_authority_v2", "0") ~= "1" then
+        return vanilla_do_money_drop(amount_multiplier, trick_kill)
+    end
     local gid, owned = source_gid(monster)
-    -- If an entity is not yet tracked, leave its original drops intact; the
-    -- pickup layer will still share credit using a local event ID.
-    if not gid or GlobalsGetValue("ew_foxy_gold_authority_v2", "0") ~= "1" then
+    if not gid then
+        -- A late DES death has no GID. The owner's recipe already accounts
+        -- for its gold, including expired or collected copies. Leave other
+        -- untracked entities on the normal pickup path.
+        if EntityHasTag(monster, "ew_foxy_replayed_enemy_death") then return end
         return vanilla_do_money_drop(amount_multiplier, trick_kill)
     end
     if not owned then return end

@@ -2255,6 +2255,8 @@ fn initial_legacy_hello_is_declined_once_even_on_refusal_without_adopting_state(
         (3, true),
         (4, false),
         (4, true),
+        (5, false),
+        (5, true),
     ] {
         let mut h = Session::new(H, true, 100, 777);
         let mut g = Session::new(H, false, 200, 0);
@@ -2299,7 +2301,7 @@ fn initial_legacy_hello_is_declined_once_even_on_refusal_without_adopting_state(
 
 #[test]
 fn malformed_greetings_and_delayed_legacy_packets_do_not_get_a_reply() {
-    for revision in [2, 3, 4] {
+    for revision in [2, 3, 4, 5] {
         check_invalid_greeting(revision);
     }
 }
@@ -2313,7 +2315,7 @@ fn check_invalid_greeting(revision: u8) {
     for (offset, value) in [
         (0, b'X'),
         (4, 1),
-        (4, 6),
+        (4, 7),
         (5, Kind::Reject as u8),
         (5, Kind::Welcome as u8),
         (6, 0),
@@ -2394,7 +2396,7 @@ fn direct_first_turn_is_released_by_guest_or_timeout_and_skipped_on_resume() {
 #[test]
 fn fresh_direct_guest_waits_for_each_supported_legacy_host_greeting() {
     let start = Instant::now();
-    for revision in [2, 3, 4] {
+    for revision in [2, 3, 4, 5] {
         let mut h = Session::new(H, true, 100, 777);
         let mut g = Session::new(H, false, 200, 0);
         g.connected_direct(H, start);

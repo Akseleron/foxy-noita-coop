@@ -1,6 +1,6 @@
 -- Version visibility only: never disconnect anybody, and no numeric RPC slots.
 local M={}
-local version="5.4.0"
+local version="5.4.2"
 ctx.foxy_version=version
 local key="foxy.ew.version.v1"
 local peers={}
