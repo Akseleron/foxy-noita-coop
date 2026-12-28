@@ -394,6 +394,9 @@ impl SelfUpdateManager {
             }
             Stage::Current => {
                 ui.colored_label(egui::Color32::LIGHT_GREEN, tr("fox-update-current"));
+                if self.full && self.prepared.is_none() && !newer_offer {
+                    ui.label(tr("fox-update-repair"));
+                }
             }
             Stage::Failed => {
                 ui.colored_label(egui::Color32::LIGHT_RED, tr("fox-update-error"));

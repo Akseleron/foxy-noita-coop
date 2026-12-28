@@ -1,8 +1,8 @@
-# Foxy Noita Co-op 5.4.0-test
+# Foxy Noita Co-op 5.4.1-test
 
-[GitHub Releases · v5.4.0-test](https://github.com/Akseleron/foxy-noita-coop/releases/tag/v5.4.0-test) · [Windows x64 ZIP](https://github.com/Akseleron/foxy-noita-coop/releases/download/v5.4.0-test/Windows-Foxy-Noita-Coop-5.4.0-test.zip) · [Linux x86_64 ZIP](https://github.com/Akseleron/foxy-noita-coop/releases/download/v5.4.0-test/Linux-Foxy-Noita-Coop-5.4.0-test.zip)
+[GitHub Releases · v5.4.1-test](https://github.com/Akseleron/foxy-noita-coop/releases/tag/v5.4.1-test) · [Windows x64 ZIP](https://github.com/Akseleron/foxy-noita-coop/releases/download/v5.4.1-test/Windows-Foxy-Noita-Coop-5.4.1-test.zip) · [Linux x86_64 ZIP](https://github.com/Akseleron/foxy-noita-coop/releases/download/v5.4.1-test/Linux-Foxy-Noita-Coop-5.4.1-test.zip)
 
-**This is the first GitHub test release.** There is no stable release yet. Everyone should switch between runs and use matching versions of both Noita and Foxy. Download this release manually. Older Foxy EW launchers cannot switch to the new update channel.
+**Prerelease.** Update between runs. From 5.4.0-test, open **Updates**, enable **Include test releases** and select **Check and download update**. Once the download is ready, close the proxy and run the same starter again. For a first installation or a move from the older Foxy EW, follow the ZIP instructions below.
 
 ## What to download
 
@@ -30,7 +30,7 @@ The proxy opens after installation. Choose your language and check the save path
 ## Join a game
 
 - The host sets the rules, selects **Create lobby** and shares the code. Guests use **Connect to lobby in clipboard** or **Join by code**. For direct IP play use **Create a server** and **Connect to IP**. The host needs a reachable UDP port, by default 5123.
-- Check the versions, player list and file status. Each player selects **Start noita** from their own lobby. Begin a fresh run when switching to 5.4.0. To continue a run made on this version, resume the same run in both the proxy and Noita. Starting a new run resets the proxy’s run state.
+- Check the versions, player list and file status. Each player selects **Start noita** from their own lobby. Begin a fresh run when switching to 5.4.1. To continue a run made on this version, resume the same run in both the proxy and Noita. Starting a new run resets the proxy’s run state.
 - A fresh profile uses instant ghosts on death. For revivals with a timer and shared income, the host selects **Running heart → ghost after 90 s** and enables **Shared income, personal spending**. Shared income is off in a fresh profile. When enabled, each nugget pickup pays everyone the full amount. Only the buyer pays for a purchase.
 - Personal shops and map-spawned wands are on by default outside PvP. Dropped items are shared. The host chooses team perks under **Perks → Shared perks**. Greed, No More Shuffle and Gold Is Forever are shared by default. Gold Is Explosive is personal. With shared income, it affects only the owner’s nuggets. It grants no general explosion immunity.
 - In the timed mode, catch the heart within 90 seconds and throw it at a plus sign. Carrying stops the timer and dropping starts a fresh 90 seconds. If the heart turns into a ghost, defeat it. A revival spot left by a personal health pickup is single-use. The altar in the Holy Mountain can be reused.
@@ -42,7 +42,8 @@ The proxy opens after installation. Choose your language and check the save path
 - When replacing a mod, the launcher keeps the old folder at `Noita/.foxy-ew-backups/<timestamp>/quant.ew`. Keep your skin mod installed separately or through Steam Workshop and enable it in Noita. Leave the generated `files/system/player/tmp` cache behind. Never mix files from different bundles.
 - A fresh extraction gets its own `Windows-x64/profile` or `Linux-x86_64/profile`. To transfer settings only, copy your old `proxy.ron` into that profile before the first launch and review the settings. Alternatively pass `--proxy-data-path` on every launch with the path to a **working copy of a folder** containing `proxy.ron`. The proxy writes to this copy. Keep the original safe. If the file cannot be read, the proxy warns you and uses defaults. Leave the old `save_state` out of a new run.
 - For future updates, everyone should quit Noita and turn off automatic game launch. Outside a lobby, choose **Updates → Check and download update**. In the lobby the host can select **Update group**. Keep **Include test releases** enabled while only the test channel is available.
-- Once the host has verified the signed update, guests can choose **Accept and download** or give consent for that lobby in advance. Each player downloads files for their own OS from GitHub. If interrupted, select **Retry download**. For damaged files select **Download the full ZIP for recovery**.
+- Once the host has verified the signed update, guests can choose **Accept and download** or give consent for that lobby in advance. Each player downloads files for their own OS from GitHub. If interrupted, select **Retry download**. To download an entire **newer** release, select **Download the full ZIP for recovery**. With no newer release available the button only checks the channel.
+- If the installed mod is damaged, close Noita and the proxy. Run the same launcher from the intact extracted bundle. It checks the mod and can reinstall it from local files, leaving the previous folder and user additions in `Noita/.foxy-ew-backups`. If the bundle itself is damaged, extract the GitHub ZIP into a separate folder and retain your previous profile.
 - Wait for the ready message, close the proxy and run **the same launcher** to switch to the verified update with your existing profile. Keep the original bundle and `.foxy-updates` in place. Compare versions before playing again.
 
 ## Slowdowns and disconnects
@@ -58,13 +59,13 @@ The proxy opens after installation. Choose your language and check the save path
 Run the first command in your downloads folder. Run the other two separately in the extracted Foxy folder. Replace the sample paths. The third command **installs the mod and opens the proxy**.
 
 ```powershell
-Get-FileHash .\Windows-Foxy-Noita-Coop-5.4.0-test.zip -Algorithm SHA256
+Get-FileHash .\Windows-Foxy-Noita-Coop-5.4.1-test.zip -Algorithm SHA256
 (Start-Process -FilePath '.\START-WINDOWS.exe' -ArgumentList '--verify-only' -PassThru -Wait).ExitCode
 .\START-WINDOWS.exe --game-path "..\Noita" --runtime-dir "..\EW-1.6.8"
 ```
 
 ```bash
-sha256sum Linux-Foxy-Noita-Coop-5.4.0-test.zip
+sha256sum Linux-Foxy-Noita-Coop-5.4.1-test.zip
 bash ./START-LINUX.sh --verify-only
 bash ./START-LINUX.sh --game-path "/path/to/Noita" --runtime-dir "/path/to/EW-1.6.8"
 ```
@@ -75,7 +76,7 @@ bash ./START-LINUX.sh --game-path "/path/to/Noita" --runtime-dir "/path/to/EW-1.
 
 ## Going back
 
-**After a managed update**, close Noita and the proxy. Run `.\START-WINDOWS.exe --rollback` or `bash ./START-LINUX.sh --rollback` with the same path options as before. This first cancels a prepared update awaiting activation. If none is pending, the launcher installs the previous verified version or the original bundle. A fresh 5.4.0-test installation has no earlier version. This command does not restore settings or saves.
+**After a managed update**, close Noita and the proxy. Run `.\START-WINDOWS.exe --rollback` or `bash ./START-LINUX.sh --rollback` with the same path options as before. This first cancels a prepared update awaiting activation. If none is pending, the launcher installs the previous verified version or the original bundle. A fresh 5.4.1-test installation has no earlier version. This command does not restore settings or saves.
 
 **To return to older Foxy EW**, close both programs, move `Noita/mods/quant.ew` outside `mods` and restore the whole previous folder from `Noita/.foxy-ew-backups`. If there was no previous mod, leave it out. If necessary, restore `save00/mod_config.xml` and `save_shared/config.xml` from the settings backup after preserving newer edits. Start the older bundle with its own profile. The new launcher will reinstall its version next time you run it.
 

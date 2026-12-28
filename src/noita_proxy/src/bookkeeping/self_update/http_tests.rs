@@ -4,11 +4,12 @@
 use super::{
     cache::Cache,
     fetch::{Progress, transfer},
-    github::Client,
+    github::{API_LIMIT, Client},
     index::{self, Asset, hash},
     stage,
 };
 use crate::release_manifest::{ARCH, ROOT, Release};
+use flate2::{Compression, write::GzEncoder};
 use ring::signature::Ed25519KeyPair;
 use std::collections::{BTreeMap, VecDeque};
 use std::fs;
@@ -41,6 +42,15 @@ fn ok(data: impl AsRef<[u8]>) -> Response {
         status: 200,
         headers: String::new(),
         data: data.as_ref().to_vec(),
+    }
+}
+fn gzip(data: &[u8]) -> Response {
+    let mut encoder = GzEncoder::new(Vec::new(), Compression::fast());
+    encoder.write_all(data).unwrap();
+    Response {
+        status: 200,
+        headers: "Content-Encoding: GZip\r\n".into(),
+        data: encoder.finish().unwrap(),
     }
 }
 fn partial(bytes: &[u8], len: usize) -> Response {
@@ -76,6 +86,9 @@ impl Server {
                 stream
                     .set_read_timeout(Some(std::time::Duration::from_secs(5)))
                     .unwrap();
+                stream
+                    .set_write_timeout(Some(std::time::Duration::from_secs(5)))
+                    .unwrap();
                 let mut reader = BufReader::new(&stream);
                 let mut request = String::new();
                 while !request.ends_with("\r\n\r\n") && request.len() < 8192 {
@@ -89,7 +102,9 @@ impl Server {
                     headers: String::new(),
                     data: vec![],
                 });
-                if !a.headers.contains("Content-Length:") {
+                if !a.headers.contains("Content-Length:")
+                    && !a.headers.contains("Transfer-Encoding:")
+                {
                     a.headers
                         .push_str(&format!("Content-Length: {}\r\n", a.data.len()));
                 }
@@ -98,7 +113,11 @@ impl Server {
                     "HTTP/1.1 {} Reply\r\nConnection: close\r\nContent-Type: application/octet-stream\r\n{}\r\n",
                     a.status, a.headers
                 );
-                let _ = stream.write_all(&a.data);
+                for block in a.data.chunks(32 * 1024) {
+                    if stream.write_all(block).is_err() {
+                        break;
+                    }
+                }
             }
         });
         Self {
@@ -231,6 +250,179 @@ fn api_channel_and_tag_must_match_the_signed_asset() {
     assert!(server.client.latest(false, &progress()).is_err());
     assert!(server.client.latest(true, &progress()).is_err());
     assert!(server.client.latest(false, &progress()).unwrap().is_none());
+    assert!(server.seen()[0].contains("/releases?per_page=30 HTTP/"));
+    assert!(server.seen()[4].contains("/releases/latest HTTP/"));
+}
+
+#[test]
+fn full_preview_page_uses_gzip_only_for_json_and_counts_wire_bytes() {
+    let assets: Vec<_> = (0..26)
+        .map(|i| {
+            serde_json::json!({
+                "name": format!("component-{i}.zip"), "label": "a".repeat(1750),
+            })
+        })
+        .collect();
+    let entries: Vec<_> = (0..30).map(|i| serde_json::json!({
+        "tag_name": if i == 29 { "v5.0.0-test".to_owned() } else { format!("v4.0.{i}-test") },
+        "draft": false, "prerelease": true, "assets": assets,
+    })).collect();
+    let json = serde_json::to_vec(&entries).unwrap();
+    let compressed = gzip(&json);
+    let wire = compressed.data.len();
+    assert!(json.len() > 1_300_000 && wire < json.len());
+    let record = sample();
+    let server = Server::start(vec![
+        compressed,
+        ok(&record.signed),
+        ok(&json),
+        ok(&record.signed),
+    ]);
+    for size in [wire, json.len()] {
+        let p = progress();
+        assert_eq!(server.client.latest(true, &p).unwrap().unwrap(), record);
+        assert_eq!(
+            p.metadata.load(Relaxed),
+            (size + record.signed.len()) as u64
+        );
+        assert_eq!(p.done.load(Relaxed), 0);
+    }
+    let requests = server.seen();
+    assert_eq!(requests.len(), 4);
+    for pair in requests.chunks_exact(2) {
+        assert!(pair[0].contains("/releases?per_page=30 HTTP/"));
+        assert!(
+            pair[0]
+                .to_ascii_lowercase()
+                .contains("\r\naccept-encoding: gzip\r\n")
+        );
+        assert!(
+            pair[1]
+                .to_ascii_lowercase()
+                .contains("\r\naccept-encoding: identity\r\n")
+        );
+    }
+}
+
+#[test]
+fn api_rejects_bad_gzip_checksums_truncation_and_trailing_members() {
+    let mut bad = Vec::new();
+    for offset in [8, 4] {
+        let mut response = gzip(b"[]");
+        let pos = response.data.len() - offset;
+        response.data[pos] ^= 1;
+        bad.push(response);
+    }
+    let mut truncated = gzip(b"[]");
+    truncated.data.pop();
+    bad.push(truncated);
+    for tail in [vec![0], gzip(b"[]").data] {
+        let mut response = gzip(b"[]");
+        response.data.extend(tail);
+        bad.push(response);
+    }
+    let sizes: Vec<_> = bad.iter().map(|r| r.data.len() as u64).collect();
+    let server = Server::start(bad);
+    for size in &sizes {
+        let p = progress();
+        assert!(server.client.latest(true, &p).is_err());
+        assert_eq!(p.metadata.load(Relaxed), *size);
+    }
+    assert_eq!(server.seen().len(), sizes.len());
+}
+
+#[test]
+fn api_limits_inflated_json_and_release_count_independently() {
+    let mut json = b"[]".to_vec();
+    json.resize(API_LIMIT as usize, b' ');
+    let exact = gzip(&json);
+    json.push(b' ');
+    let expanded = gzip(&json);
+    let many = vec![serde_json::json!({"tag_name":"v1.0.0","draft":true,"prerelease":false}); 31];
+    let server = Server::start(vec![
+        exact,
+        expanded,
+        gzip(&serde_json::to_vec(&many).unwrap()),
+    ]);
+    assert!(server.client.latest(true, &progress()).unwrap().is_none());
+    assert!(server.client.latest(true, &progress()).is_err());
+    assert!(server.client.latest(true, &progress()).is_err());
+    assert_eq!(server.seen().len(), 3);
+}
+
+#[test]
+fn api_rejects_oversized_content_length_before_reading_any_body() {
+    // The client must reject the header alone. Do not have the single-threaded
+    // fixture write MiBs to a socket the client has already closed under Wine.
+    let server = Server::start(vec![Response {
+        status: 200,
+        headers: format!(
+            "Content-Encoding: gzip\r\nContent-Length: {}\r\n",
+            API_LIMIT + 1
+        ),
+        data: vec![],
+    }]);
+    let blocked = progress();
+    let error = server.client.latest(true, &blocked).unwrap_err();
+    assert!(error.to_string().contains("GitHub response exceeds limit"));
+    assert_eq!(blocked.metadata.load(Relaxed), 0);
+    assert_eq!(server.seen().len(), 1);
+}
+
+#[test]
+fn api_rejects_oversized_chunked_wire_body() {
+    // Without Content-Length the client must enforce the same limit as it reads.
+    let mut chunk = format!("{:x}\r\n", API_LIMIT + 1).into_bytes();
+    chunk.extend_from_slice(b"[]");
+    chunk.resize(chunk.len() + API_LIMIT as usize - 1, b' ');
+    chunk.extend_from_slice(b"\r\n0\r\n\r\n");
+    let server = Server::start(vec![Response {
+        status: 200,
+        headers: "Transfer-Encoding: chunked\r\n".into(),
+        data: chunk,
+    }]);
+    let read = progress();
+    let error = server.client.latest(true, &read).unwrap_err();
+    assert!(error.to_string().contains("GitHub response exceeds limit"));
+    assert_eq!(read.metadata.load(Relaxed), API_LIMIT + 1);
+    assert_eq!(server.seen().len(), 1);
+}
+
+#[test]
+fn content_encoding_is_unique_and_assets_always_require_identity() {
+    for header in [
+        "br",
+        "gzip, identity",
+        "identity\r\ncontent-encoding: gzip",
+        "identity\r\nContent-Encoding: identity",
+        "x-gzip",
+        "",
+    ] {
+        let reply = || Response {
+            headers: format!("Content-Encoding: {header}\r\n"),
+            ..ok(b"[]")
+        };
+        let server = Server::start(vec![reply(), reply()]);
+        assert!(server.client.latest(true, &progress()).is_err());
+        assert!(
+            server
+                .client
+                .asset("v1.0.0", "part.zip", None, &progress())
+                .is_err()
+        );
+    }
+    let mut identity = ok(b"[]");
+    identity.headers = "Content-Encoding: identity\r\n".into();
+    let server = Server::start(vec![identity, gzip(b"anything")]);
+    assert!(server.client.latest(true, &progress()).unwrap().is_none());
+    assert!(
+        server
+            .client
+            .asset("v1.0.0", "part.zip", Some((4, "\"etag\"")), &progress())
+            .is_err()
+    );
+    let resume = server.seen()[1].to_ascii_lowercase();
+    assert!(resume.contains("range: bytes=4-") && resume.contains("accept-encoding: identity"));
 }
 
 type Data = BTreeMap<String, Vec<u8>>;

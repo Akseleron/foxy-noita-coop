@@ -1,8 +1,15 @@
 # Release notes
 
+## 5.4.1-test · Duplicate delivery and updates
+
+- The proxy promptly acknowledges a duplicate action even when sending an ordinary message in the same direction. The gameplay action is applied once.
+- The release check accepts compressed GitHub API responses. The update panel and installation guide explain how to repair damaged files.
+- The package version is 5.4.1. Both the game component and starter remain at 5.4.0. Keep the original folder and update from 5.4.0-test between runs.
+- Gameplay and action ordering are unchanged. Under severe packet loss, shots may still be delayed by several seconds.
+
 ## 5.4.0-test · First GitHub prerelease
 
-**Install this version manually once.** [Windows and Linux instructions](INSTALL_EN.md) explain the separate runtime requirement, migration and rollback. Close Noita and your old proxy first. Use a fresh folder and update together between runs. Keep the old kit.
+**Install this version manually once.** [Windows and Linux instructions](https://github.com/Akseleron/foxy-noita-coop/blob/v5.4.0-test/docs/INSTALL_EN.md) explain the separate runtime requirement, migration and rollback. Close Noita and your old proxy first. Use a fresh folder and update together between runs. Keep the old kit.
 
 ### Launcher and updates
 

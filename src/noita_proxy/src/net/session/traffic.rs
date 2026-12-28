@@ -3,6 +3,7 @@
 use super::{BTreeMap, Duration, Instant};
 pub(super) mod order;
 pub(super) mod position;
+pub(super) mod wait;
 
 #[derive(Debug, Default, PartialEq, Eq)]
 struct Bucket {
@@ -15,6 +16,7 @@ type Totals = BTreeMap<(&'static str, &'static str), Bucket>;
 pub(super) struct Meter {
     start: Instant,
     totals: Totals,
+    pub(super) wait: Option<wait::Ledger>,
 }
 
 impl Meter {
@@ -27,6 +29,7 @@ impl Meter {
         Self {
             start,
             totals: BTreeMap::new(),
+            wait: wait::Ledger::enabled(),
         }
     }
 
@@ -72,6 +75,9 @@ impl Meter {
     }
 
     pub(super) fn poll(&mut self, now: Instant) {
+        if let Some(wait) = &mut self.wait {
+            wait.poll(now);
+        }
         let elapsed = now.saturating_duration_since(self.start);
         if elapsed < Duration::from_secs(1) {
             return;

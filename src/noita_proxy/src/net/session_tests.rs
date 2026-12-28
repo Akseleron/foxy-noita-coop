@@ -2603,3 +2603,84 @@ fn silent_single_record_survives_asymmetric_path_renewal_before_the_backoff_time
         }
     }
 }
+
+#[test]
+fn duplicate_ack_survives_writer_admission_and_a_declined_datagram() {
+    let start = Instant::now();
+    let (mut h, mut g) = pair(start);
+    let at = start + Duration::from_millis(100);
+    enqueue(&mut g, 44, at);
+    let original = packets(&mut g, at);
+    assert_eq!(application(h.receive(G, &original[0], at)), [44]);
+    assert!(application(h.receive(G, &original[0], at)).is_empty());
+    enqueue(&mut h, 11, at);
+    let mut refused = 0;
+    h.poll(at, |_, data, _, _| {
+        if from_host(&data).unwrap().0.kind == Kind::Ack {
+            refused += 1;
+            return false;
+        }
+        true
+    });
+    assert_eq!(refused, 1);
+    enqueue(&mut h, 12, at + Duration::from_millis(1));
+    let early = packets(&mut h, at + Duration::from_millis(1));
+    assert_eq!(early.len(), 1);
+    assert_eq!(from_host(&early[0]).unwrap().0.kind, Kind::Reliable);
+    let retry = packets(&mut h, at + ACK_DELAY);
+    assert_eq!(retry.len(), 1);
+    assert_eq!(from_host(&retry[0]).unwrap().0.kind, Kind::Ack);
+    g.receive(H, &retry[0], at + ACK_DELAY);
+    assert!(g.peers[&H.0].flight.is_empty());
+}
+
+#[test]
+fn duplicate_ack_is_cumulative_and_does_not_change_fresh_input_coalescing() {
+    let start = Instant::now();
+    let (mut h, mut g) = pair(start);
+    let at = |ms: u64| start + Duration::from_millis(100 + ms);
+    enqueue(&mut g, 44, at(0));
+    let original = packets(&mut g, at(0));
+    assert_eq!(application(h.receive(G, &original[0], at(0))), [44]);
+    live(&mut h, player_frame(1, false), at(0));
+    let dropped = packets(&mut h, at(0));
+    assert_eq!(dropped.len(), 1);
+    assert_eq!(from_host(&dropped[0]).unwrap().0.kind, Kind::Realtime);
+    // A normal new action still coalesces with a position, as before.
+    assert!(packets(&mut h, at(25)).is_empty());
+    assert!(application(h.receive(G, &original[0], at(30))).is_empty());
+    let mut declined = 0;
+    h.poll(at(30), |_, data, _, _| {
+        assert_eq!(from_host(&data).unwrap().0.kind, Kind::Ack);
+        declined += 1;
+        false
+    });
+    assert_eq!(declined, 1);
+    // A second, distinct action and live datagrams arrive during backoff.
+    enqueue(&mut g, 45, at(31));
+    for raw in packets(&mut g, at(31)) {
+        assert_eq!(application(h.receive(G, &raw, at(31))), [45]);
+    }
+    live(&mut h, player_frame(2, false), at(40));
+    let lost = packets(&mut h, at(40));
+    assert_eq!(lost.len(), 1);
+    assert_eq!(from_host(&lost[0]).unwrap().0.kind, Kind::Realtime);
+    assert!(packets(&mut h, at(54)).is_empty());
+    let retry = packets(&mut h, at(55));
+    assert_eq!(retry.len(), 1);
+    assert_eq!(from_host(&retry[0]).unwrap().0.kind, Kind::Ack);
+    g.receive(H, &retry[0], at(55));
+    assert!(g.peers[&H.0].flight.is_empty());
+    assert!(packets(&mut h, at(290)).is_empty());
+    // Once confirmed there is no special treatment for later traffic.
+    enqueue(&mut g, 46, at(310));
+    for raw in packets(&mut g, at(310)) {
+        assert_eq!(application(h.receive(G, &raw, at(310))), [46]);
+    }
+    enqueue(&mut h, 99, at(310));
+    let outgoing = packets(&mut h, at(310));
+    assert_eq!(outgoing.len(), 1);
+    assert_eq!(application(g.receive(H, &outgoing[0], at(310))), [99]);
+    assert!(g.peers[&H.0].flight.is_empty());
+    assert!(packets(&mut h, at(335)).is_empty());
+}

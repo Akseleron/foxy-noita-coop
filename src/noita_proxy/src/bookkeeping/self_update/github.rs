@@ -3,13 +3,43 @@
 use super::fetch::Progress;
 use crate::release_manifest::{LIMIT, Release, Version};
 use eyre::{Result, ensure, eyre};
+use flate2::bufread::GzDecoder;
 use serde::Deserialize;
 use std::io::Read;
 use std::time::Duration;
 use url::Url;
 
 const CATALOG: &str = "foxy-release-v2.txt";
-const API_LIMIT: u64 = 3 * 1024 * 1024;
+pub(super) const API_LIMIT: u64 = 3 * 1024 * 1024;
+
+// Keep ureq's automatic decompression disabled. Resumable assets, indexes and
+// the signed catalogue must be read exactly as stored, including byte offsets.
+fn gzip_response(response: &ureq::Response, api: bool) -> Result<bool> {
+    // ureq's all() drops undecodable values. Count header names as well so
+    // invalid bytes or duplicate fields cannot be mistaken for identity.
+    let count = response
+        .headers_names()
+        .iter()
+        .filter(|h| *h == "content-encoding")
+        .count();
+    match (count, response.header("Content-Encoding")) {
+        (0, None) => Ok(false),
+        (1, Some(e)) if e.eq_ignore_ascii_case("identity") => Ok(false),
+        (1, Some(e)) if api && e.eq_ignore_ascii_case("gzip") => Ok(true),
+        _ => Err(eyre!("Unexpected GitHub content encoding")),
+    }
+}
+
+fn decode_api(wire: &[u8]) -> Result<Vec<u8>> {
+    // Read through EOF for CRC and ISIZE validation. The BufRead decoder
+    // leaves any additional members or trailing garbage in the input slice.
+    let mut decoder = GzDecoder::new(wire);
+    let mut json = Vec::new();
+    (&mut decoder).take(API_LIMIT + 1).read_to_end(&mut json)?;
+    ensure!(json.len() as u64 <= API_LIMIT, "GitHub JSON exceeds limit");
+    ensure!(decoder.into_inner().is_empty(), "Trailing GitHub gzip data");
+    Ok(json)
+}
 
 #[derive(Deserialize)]
 struct Entry {
@@ -114,7 +144,7 @@ impl Client {
         resume: Option<(u64, &str)>,
         progress: &Progress,
         api: bool,
-    ) -> Result<ureq::Response> {
+    ) -> Result<(ureq::Response, bool)> {
         // Record only the public resource name, never a redirect or query.
         let resource = if api {
             "api".to_owned()
@@ -129,14 +159,17 @@ impl Client {
         let mut url = original;
         #[cfg(test)]
         if let Some(local) = self.local {
-            url = Url::parse(&format!("http://{local}{}", url.path()))?;
+            url = Url::parse(&format!(
+                "http://{local}{}",
+                &url[url::Position::BeforePath..]
+            ))?;
         }
         for _ in 0..4 {
             progress.idle()?;
             let mut r = self
                 .agent
                 .get(url.as_str())
-                .set("Accept-Encoding", "identity");
+                .set("Accept-Encoding", if api { "gzip" } else { "identity" });
             r = if api {
                 r.set("Accept", "application/vnd.github+json")
                     .set("X-GitHub-Api-Version", "2022-11-28")
@@ -158,6 +191,7 @@ impl Client {
                 .lock()
                 .unwrap()
                 .push((resource.clone(), resp.status()));
+            let gzip = gzip_response(&resp, api)?;
             match resp.status() {
                 301 | 302 | 303 | 307 | 308 if !api => {
                     let mut loc = resp.all("Location").into_iter();
@@ -176,13 +210,10 @@ impl Client {
                 }
                 200 | 206 | 416 | 404 => {
                     ensure!(
-                        !resp.content_type().starts_with("text/html")
-                            && resp
-                                .header("Content-Encoding")
-                                .is_none_or(|e| e.eq_ignore_ascii_case("identity")),
+                        !resp.content_type().starts_with("text/html"),
                         "Unexpected content type"
                     );
-                    return Ok(resp);
+                    return Ok((resp, gzip));
                 }
                 n => return Err(eyre!("GitHub HTTP {n}")),
             }
@@ -209,18 +240,20 @@ impl Client {
         }
         let (project, _) = crate::bookkeeping::releases::github_origins();
         let url = Url::parse(&format!("{project}/releases/download/{tag}/{name}"))?;
-        self.request(url, resume, progress, false)
+        Ok(self.request(url, resume, progress, false)?.0)
     }
 
     pub fn latest(&self, preview: bool, progress: &Progress) -> Result<Option<Release>> {
         let suffix = if preview { "?per_page=30" } else { "/latest" };
         let (_, releases) = crate::bookkeeping::releases::github_origins();
         let url = Url::parse(&format!("{releases}{suffix}"))?;
-        let response = self.request(url, None, progress, true)?;
+        let (response, gzip) = self.request(url, None, progress, true)?;
         if !preview && response.status() == 404 {
             return Ok(None);
         }
         let raw = bounded(response, API_LIMIT, progress)?;
+        let raw = if gzip { decode_api(&raw)? } else { raw };
+        progress.check()?;
         let Some((version, test, tag)) = select(&raw, preview)? else {
             return Ok(None);
         };
@@ -254,15 +287,23 @@ pub(super) fn bounded(
     progress: &Progress,
 ) -> Result<Vec<u8>> {
     ensure!(response.status() == 200, "Missing GitHub release data");
+    if let Some(size) = response.header("Content-Length") {
+        ensure!(
+            size.parse::<u64>()? <= limit,
+            "GitHub response exceeds limit"
+        );
+    }
     let mut raw = Vec::new();
-    progress
+    let read = progress
         .reader(response.into_reader())
         .take(limit + 1)
-        .read_to_end(&mut raw)?;
-    ensure!((raw.len() as u64) <= limit, "GitHub response exceeds limit");
+        .read_to_end(&mut raw);
+    // Count the response body consumed from HTTP, never the expanded JSON.
     progress
         .metadata
         .fetch_add(raw.len() as u64, std::sync::atomic::Ordering::Relaxed);
+    read?;
+    ensure!((raw.len() as u64) <= limit, "GitHub response exceeds limit");
     Ok(raw)
 }
 

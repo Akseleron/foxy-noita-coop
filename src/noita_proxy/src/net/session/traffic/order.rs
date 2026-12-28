@@ -23,7 +23,7 @@ fn fire(msg: &NetMsg) -> bool {
     value.starts_with(VALUE) && value.len() > VALUE.len()
 }
 
-fn queued_fire(data: &[u8]) -> bool {
+pub(super) fn queued_fire(data: &[u8]) -> bool {
     if data.len() > 4096 || !matches!(lz4_flex::block::uncompressed_size(data), Ok((1..=4096, _))) {
         return false;
     }
@@ -38,6 +38,7 @@ pub(in crate::net::session) fn admitted(
     index: usize,
     bytes: usize,
     flight: usize,
+    wait: &mut Option<super::wait::Ledger>,
 ) {
     if item.kind == "lua_rpc"
         && tracing::enabled!(target: "foxy_order", tracing::Level::DEBUG)
@@ -47,6 +48,9 @@ pub(in crate::net::session) fn admitted(
             "shot tx seq={} index={} queue_us={} record={} flight={} stream={:016x}",
             header.sequence, index, Instant::now().saturating_duration_since(item.at).as_micros(),
             bytes, flight, header.trace_stream());
+        if let Some(wait) = wait {
+            wait.admitted(item.at, header, index);
+        }
     }
 }
 

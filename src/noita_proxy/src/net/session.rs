@@ -13,6 +13,7 @@ use std::{
 };
 use tangled::Reliability;
 use tracing::warn;
+use traffic::wait::Stop;
 mod biome;
 mod hints;
 mod membership;
@@ -123,6 +124,9 @@ struct Stream {
     respond: bool,
     next_ack: Instant,
     ack_dirty: bool,
+    // An already processed record was sent again. A new ordered reply
+    // can block behind earlier writes, so keep its explicit confirmation.
+    repeat_ack: bool,
     last_receive: Instant,
     last_progress: Instant,
     contention: Contention,
@@ -182,6 +186,7 @@ impl Stream {
             respond: false,
             next_ack: now + HEARTBEAT,
             ack_dirty: false,
+            repeat_ack: false,
             last_receive: now,
             last_progress: now,
             contention: Contention::default(),
@@ -336,6 +341,9 @@ impl Stream {
                 "source_live"
             };
             t.add(phase, kind, data.len());
+            if reliable && kind == "lua_rpc" && let Some(wait) = &mut t.wait {
+                wait.offered(&data, now);
+            }
             if kind == "entity_event" {
                 t.entity_fields(&data);
             }
@@ -468,6 +476,7 @@ impl Stream {
                         self.gap = true;
                         self.missing_through = self.missing_through.max(h.sequence);
                     }
+                    self.repeat_ack |= h.sequence <= self.rx;
                     self.next_ack = now;
                     if advances_ack {
                         self.heard(h.kind, now);
@@ -652,8 +661,13 @@ impl Stream {
             }
         }
         let limit = self.window.limit(now, self.last_receive);
-        if !yield_once {
-            self.send_reliable(local, run, now, limit, &mut send);
+        let stop = if yield_once {
+            Stop::Motion
+        } else {
+            self.send_reliable(local, run, now, limit, &mut send)
+        };
+        if let Some(wait) = self.traffic.as_mut().and_then(|t| t.wait.as_mut()) {
+            wait.ended(stop);
         }
         self.check_suffix(local, run, now, &mut send);
         if now >= self.next_ack {
@@ -665,6 +679,7 @@ impl Stream {
                     t.add("control", if self.gap { "gap" } else { "ack" }, ack_len);
                 }
                 self.ack_dirty = false;
+                self.repeat_ack = false;
                 self.next_ack = now + HEARTBEAT;
             } else {
                 self.next_ack = now + ACK_DELAY;
@@ -753,7 +768,7 @@ impl Stream {
                 // A successfully admitted FEW5 datagram carries the same
                 // cumulative ACK. Keep an early fallback for a lost datagram
                 // and never defer a due ACK, duplicate or missing prefix.
-                if self.ack_dirty && !self.gap && now < self.next_ack {
+                if self.ack_dirty && !self.gap && !self.repeat_ack && now < self.next_ack {
                     self.ack_dirty = false;
                     self.next_ack = now + Duration::from_millis(250);
                 }
@@ -871,11 +886,11 @@ impl Stream {
         now: Instant,
         limit: usize,
         send: &mut impl FnMut(Vec<u8>, Reliability, Duration) -> bool,
-    ) {
+    ) -> Stop {
         use Reliability::Reliable;
         if limit == 0 {
             self.probe(local, run, now, send);
-            return;
+            return Stop::Closed;
         }
         // A verified reconnect (or an explicit gap) identifies an unconfirmed
         // suffix. Resume in sequence and obey exactly the same transport budget.
@@ -907,14 +922,14 @@ impl Stream {
             // make progress as-is, even if larger than the new budget.
             if index != 0 && replayed > limit {
                 self.probe(local, run, now, send);
-                return;
+                return Stop::Replay;
             }
             let frame = self
                 .header(local, run, part.kind, sequence)
                 .send_record(&part.payload);
             let wire_len = frame.len();
             if !send(frame, Reliable, now.saturating_duration_since(part.at)) {
-                return;
+                return Stop::Transport;
             }
             if let Some(t) = &mut self.traffic {
                 t.add("retry", "replay", wire_len);
@@ -924,15 +939,15 @@ impl Stream {
             self.replay = Some(sequence + 1);
         }
         if self.replay.is_some() {
-            return;
+            return Stop::Replay;
         }
         if self.probe(local, run, now, send) {
-            return;
+            return Stop::Probe;
         }
         let fragment = self.window.fragment(limit);
         for _ in 0..32 {
             if self.flight.len() >= MAX_FLIGHT_MESSAGES {
-                break;
+                return Stop::Count;
             }
             if self.active.is_none() {
                 let age = self.pending.oldest_age(now);
@@ -951,7 +966,7 @@ impl Stream {
                         )
                     })
                 {
-                    break;
+                    return Stop::Other;
                 }
                 // A batch never draws records beyond an epoch boundary.
                 if self.pending.len() >= 2 {
@@ -966,19 +981,19 @@ impl Stream {
                     }
                     if let Some((payload, _)) = &self.batch {
                         if self.flight_bytes + HEADER + payload.len() > limit {
-                            break;
+                            return Stop::Budget;
                         }
                         let header = self.header(local, run, Kind::Batch, self.tx);
                         let frame = header.send_record(payload);
                         if !send(frame, Reliable, age) {
-                            break;
+                            return Stop::Transport;
                         }
                         let (payload, n) = self.batch.take().unwrap();
                         let at = self.pending.items.front().unwrap().at;
-                        if self.traffic.is_some() {
+                        if let Some(t) = &mut self.traffic {
                             let wire = protocol::compact::header_size(self.tx, self.rx) + payload.len();
                             for (i, q) in self.pending.items.iter().take(n).enumerate() {
-                                traffic::order::admitted(q, &header, i, wire, self.flight_bytes);
+                                traffic::order::admitted(q, &header, i, wire, self.flight_bytes, &mut t.wait);
                             }
                         }
                         for _ in 0..n {
@@ -990,10 +1005,10 @@ impl Stream {
                 }
                 let source = &mut self.pending;
                 let Some(next) = source.items.front() else {
-                    break;
+                    return Stop::Other;
                 };
                 if self.flight_bytes + HEADER + 8 + next.data.len().min(fragment) > limit {
-                    break;
+                    return Stop::Budget;
                 }
                 self.active = source.pop(now).map(|p| (p, 0));
             }
@@ -1001,7 +1016,7 @@ impl Stream {
             let at = item.at;
             let payload = protocol::fragment_limited(&item.data, *offset, fragment);
             if self.flight_bytes + payload.len() + HEADER > limit {
-                break;
+                return Stop::Budget;
             }
             let n = payload.len() - 8;
             let header = self.header(local, run, Kind::Reliable, self.tx);
@@ -1016,11 +1031,11 @@ impl Stream {
                     queue.bytes += item.data.len();
                     queue.items.push_front(item);
                 }
-                break;
+                return Stop::Transport;
             }
-            if self.traffic.is_some() && *offset + n == item.data.len() {
+            if let Some(t) = &mut self.traffic && *offset + n == item.data.len() {
                 let wire = protocol::compact::header_size(self.tx, self.rx) + payload.len();
-                traffic::order::admitted(item, &header, 0, wire, self.flight_bytes);
+                traffic::order::admitted(item, &header, 0, wire, self.flight_bytes, &mut t.wait);
             }
             self.track(Kind::Reliable, payload, at, now);
             let (item, offset) = self.active.as_mut().unwrap();
@@ -1029,6 +1044,7 @@ impl Stream {
                 self.active = None;
             }
         }
+        Stop::Burst
     }
 
     fn track(&mut self, kind: Kind, payload: Vec<u8>, at: Instant, now: Instant) {
@@ -1059,7 +1075,7 @@ impl Stream {
             last_sent: now,
         });
         self.tx += 1;
-        if !self.gap {
+        if !self.gap && !self.repeat_ack {
             self.ack_dirty = false;
             self.next_ack = now + HEARTBEAT;
         }
