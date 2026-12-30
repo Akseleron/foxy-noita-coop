@@ -26,6 +26,7 @@ use steamworks::SteamError;
 use tangled::Reliability;
 
 mod motion;
+mod return_boundary;
 mod steam_bulk;
 
 const HOST: OmniPeerId = OmniPeerId(7);
@@ -74,7 +75,23 @@ impl Rng {
     }
 }
 
+/// Test-only timings for one transport admission, independent of message content.
+/// The age of a restored entity includes the pre-cut state held by its observer.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+struct Transit {
+    // Cumulative attempts uniquely identify an admission on this link,
+    // including retries and lost best-effort datagrams.
+    attempt_id: u64,
+    accepted: u32,
+    bytes_ahead: u32,
+    charged: u32,
+    serialized: u32,
+    network_due: u32,
+    ordered_due: u32,
+}
+
 struct Pending {
+    transit: Transit,
     wire: Vec<u8>,
     reliable: bool,
     cost: u32,
@@ -83,10 +100,11 @@ struct Pending {
 }
 
 struct Link {
+    draws: Option<return_boundary::Draws>,
     p: Case,
     rng: Rng,
     queue: VecDeque<Pending>,
-    scheduled: BTreeMap<u32, Vec<(bool, Vec<u8>)>>,
+    scheduled: BTreeMap<u32, Vec<(bool, Vec<u8>, Transit)>>,
     pending: u32,
     credit: u32,
     last_reliable: u32,
@@ -103,6 +121,7 @@ impl Link {
         Self {
             p,
             rng: Rng(seed),
+            draws: None,
             queue: Default::default(),
             scheduled: Default::default(),
             pending: 0,
@@ -128,6 +147,7 @@ impl Link {
             }
             return false;
         }
+        let initial = self.rng.0;
         let mut cost = 0;
         let mut extra_delay = 0;
         let lost = loop {
@@ -143,9 +163,26 @@ impl Link {
             // Approximate SDK retransmission, charged against the same link.
             extra_delay += self.p.rtt;
         };
+        if let Some(log) = &mut self.draws {
+            log.observe(
+                ms,
+                data,
+                reliable,
+                (initial, self.rng.0),
+                Some((cost / data.len() as u32, lost)),
+            );
+        }
+        let transit = Transit {
+            attempt_id: self.attempts,
+            accepted: ms,
+            bytes_ahead: self.pending,
+            charged: cost,
+            ..Transit::default()
+        };
         self.pending += cost;
         self.peak = self.peak.max(self.pending);
         self.queue.push_back(Pending {
+            transit,
             wire: data.to_vec(),
             reliable,
             cost,
@@ -166,12 +203,24 @@ impl Link {
             )
             .can_send(wire.len())
         {
+            if ms >= self.p.end()
+                && let Some(log) = &mut self.draws
+            {
+                log.denied(ms, &wire, self.rng.0, self.pending, wait);
+            }
             return false;
         }
         self.send(ms, &wire, reliable)
     }
 
     fn tick(&mut self, ms: u32) -> Vec<Vec<u8>> {
+        self.tick_stamped(ms)
+            .into_iter()
+            .map(|(wire, _)| wire)
+            .collect()
+    }
+
+    fn tick_stamped(&mut self, ms: u32) -> Vec<(Vec<u8>, Transit)> {
         if self.p.offline(ms) {
             if ms == WARM && self.p.replace {
                 // In the replacement profile, even a transport-admitted reliable
@@ -202,23 +251,34 @@ impl Link {
             if frame.lost {
                 continue;
             }
+            let initial = self.rng.0;
             let rtt = self.p.rtt;
             let mut due = ms + rtt * 3 / 8 + self.rng.next(rtt / 4 + 1) + frame.extra_delay;
             if self.rng.next(100) < 8 {
                 due += rtt / 2;
             }
+            if let Some(log) = &mut self.draws {
+                log.observe(ms, &frame.wire, frame.reliable, (initial, self.rng.0), None);
+            }
             if due < self.last_due {
                 self.reorders += 1;
             }
             self.last_due = due;
+            let network_due = due;
             if frame.reliable {
                 due = self.last_reliable.max(due);
                 self.last_reliable = due;
             }
-            self.scheduled
-                .entry(due)
-                .or_default()
-                .push((frame.reliable, frame.wire));
+            self.scheduled.entry(due).or_default().push((
+                frame.reliable,
+                frame.wire,
+                Transit {
+                    serialized: ms,
+                    network_due,
+                    ordered_due: due,
+                    ..frame.transit
+                },
+            ));
         }
         let mut ready = Vec::new();
         while self
@@ -226,12 +286,12 @@ impl Link {
             .first_key_value()
             .is_some_and(|(t, _)| *t <= ms)
         {
-            for (reliable, wire) in self.scheduled.pop_first().unwrap().1 {
+            for (reliable, wire, transit) in self.scheduled.pop_first().unwrap().1 {
                 // Late real-time packets are never carried through a blackout.
                 if !reliable && self.p.outage > 0 && ms == self.p.end() {
                     continue;
                 }
-                ready.push(wire);
+                ready.push((wire, transit));
             }
         }
         ready
@@ -500,6 +560,10 @@ struct Receiver {
 }
 impl Receiver {
     fn new(p: Case, i: u32, now: Instant) -> Self {
+        Self::seeded(p, i, now, p.seed())
+    }
+
+    fn seeded(p: Case, i: u32, now: Instant, seed: u32) -> Self {
         let id = OmniPeerId(100 + i as u64);
         let mut new = Session::new(HOST, false, id.0 + 500, 0);
         new.connected(HOST, now);
@@ -510,8 +574,8 @@ impl Receiver {
             id,
             new,
             old: Default::default(),
-            forward: Link::new(p, p.seed() ^ (i * 101)),
-            back: Link::new(p, p.seed().rotate_left(8) ^ (i * 103)),
+            forward: Link::new(p, seed ^ (i * 101)),
+            back: Link::new(p, seed.rotate_left(8) ^ (i * 103)),
             observed: Default::default(),
             inbox,
         }
@@ -532,6 +596,7 @@ impl Receiver {
 
 #[derive(Default, Debug, PartialEq)]
 struct Report {
+    draws: Vec<(u64, return_boundary::Draws, return_boundary::Draws)>,
     motion_first: Option<u32>,
     motion_applied: u32,
     motion_age: u32,
@@ -549,6 +614,7 @@ struct Report {
     action_p99: u32,
     age_p95: u32,
     first_fresh: Option<u32>,
+    first_des: Vec<return_boundary::Arrival>,
     convergence: Option<u32>,
     drained: Option<u32>,
     expected: u32,
@@ -578,13 +644,34 @@ fn simulate(p: Case, few: bool) -> Report {
 }
 
 fn run(p: Case, few: bool, controls: Option<&motion::Motion>) -> Report {
+    run_seeded(p, few, controls, p.seed(), |_, _, _| {})
+}
+
+fn run_seeded(
+    p: Case,
+    few: bool,
+    controls: Option<&motion::Motion>,
+    link_seed: u32,
+    position: impl FnMut(u32, u32, bool),
+) -> Report {
+    run_seeded_observed(p, few, controls, link_seed, false, position)
+}
+
+fn run_seeded_observed(
+    p: Case,
+    few: bool,
+    controls: Option<&motion::Motion>,
+    link_seed: u32,
+    record_draws: bool,
+    mut position: impl FnMut(u32, u32, bool),
+) -> Report {
     let now = Instant::now();
     let mut source = Source::new();
     let mut map = MapIndex::default();
     let mut tiles = rustc_hash::FxHashMap::default();
     let mut host = Session::new(HOST, true, 42, 1234);
     let mut peers: Vec<_> = (0..p.players - 1)
-        .map(|i| Receiver::new(p, i, now))
+        .map(|i| Receiver::seeded(p, i, now, link_seed))
         .collect();
     if few {
         for peer in &peers {
@@ -613,6 +700,14 @@ fn run(p: Case, few: bool, controls: Option<&motion::Motion>) -> Report {
             }
         }
     }
+    if record_draws {
+        assert!(few);
+        for peer in &mut peers {
+            let guest = peer.id.0 + 500;
+            peer.forward.draws = Some(return_boundary::Draws::new(42, guest));
+            peer.back.draws = Some(return_boundary::Draws::new(guest, 42));
+        }
+    }
     let mut r = Report::default();
     let mut last_time = now;
     let base = now + Duration::from_secs(1);
@@ -636,20 +731,33 @@ fn run(p: Case, few: bool, controls: Option<&motion::Motion>) -> Report {
         // Use the simulator's own send rate and current queue, just as
         // Steam reports them every half second. Do not feed it future loss.
         if few && ms % 500 == 0 {
-            let sample = |link: &Link| Some(super::session::SteamPath {
-                rate: link.p.rate() as i32,
-                pending: link.pending as i32,
-                ping: link.p.rtt as i32,
-            });
+            let sample = |link: &Link| {
+                Some(super::session::SteamPath {
+                    rate: link.p.rate() as i32,
+                    pending: link.pending as i32,
+                    ping: link.p.rtt as i32,
+                })
+            };
             host.pace_steam(|id| sample(&peers[id.0 as usize - 100].forward));
             for peer in &mut peers {
                 peer.new.pace_steam(|_| sample(&peer.back));
             }
         }
         for peer in &mut peers {
-            for frame in peer.forward.tick(ms) {
+            for (frame, transit) in peer.forward.tick_stamped(ms) {
                 if few {
+                    let awaiting = ms >= p.end() && peer.observed.fresh.is_none();
                     peer.handle(p, now, ms, frame);
+                    if awaiting && peer.observed.fresh.is_some() {
+                        // The final fragment can release multiple records. Use the
+                        // newest position applied by this call, as the sampler does.
+                        r.first_des.push(return_boundary::Arrival {
+                            seat: peer.id.0 - 100,
+                            produced: peer.observed.last_position,
+                            delivered: ms,
+                            transit,
+                        });
+                    }
                 } else {
                     peer.observed
                         .apply(p, ms, protocol::decode(&frame).unwrap());
@@ -694,14 +802,18 @@ fn run(p: Case, few: bool, controls: Option<&motion::Motion>) -> Report {
                 peer.old.poll(now, ms, &mut peer.forward);
             }
             if ms % 100 == 0 && !p.offline(ms) && ms < p.stop() {
-                peer.observed.ages.push(ms - peer.observed.last_position);
+                let age = ms - peer.observed.last_position;
+                peer.observed.ages.push(age);
+                position(ms, age, peer.observed.fresh.is_some());
                 if controls.is_some() {
                     peer.observed.motion.record(ms);
                 }
             }
         }
         let mut frames = source.inputs(p, ms);
-        if ms < p.stop() && let Some(s) = controls.and_then(|m| m.sample(ms, few)) {
+        if ms < p.stop()
+            && let Some(s) = controls.and_then(|m| m.sample(ms, few))
+        {
             frames.push(s);
         }
         for frame in frames {
@@ -795,7 +907,14 @@ fn run(p: Case, few: bool, controls: Option<&motion::Motion>) -> Report {
         r.repeats = s.retransmits;
         r.merged = s.superseded;
     }
-    for peer in peers {
+    for mut peer in peers {
+        if record_draws {
+            r.draws.push((
+                peer.id.0 - 100,
+                peer.forward.draws.take().unwrap(),
+                peer.back.draws.take().unwrap(),
+            ));
+        }
         let mut obs = peer.observed;
         r.first_fresh = r.first_fresh.zip(obs.fresh).map(|(a, b)| a.max(b));
         r.expected += source.actions;

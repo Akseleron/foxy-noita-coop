@@ -59,12 +59,15 @@ function M.mark(e,key,preserve)
     if c then return who==owner and old==key end
     if M.was_claimed(key) then EntityKill(e);return false end
     if preserve==nil then preserve=EntityHasTag(e,exclusion) end
-    EntityAddComponent2(e,"VariableStorageComponent",{
+    local identity=EntityAddComponent2(e,"VariableStorageComponent",{
         -- Deliberately keep this through inventory serialization: remote
         -- inventory replicas can then be recognized if left loose.
         _tags=tag,name="foxy_ew_personal_identity_v3",value_string=owner.."|"..key,
         value_bool=false,value_int=preserve and 1 or 0,
     })
+    -- Native creation can fail with a zero ID. Never exclude an ordinary
+    -- item from DES or advertise a slot that has no local identity.
+    if not identity or identity==0 then return false end
     EntityAddTag(e,tag);EntityAddTag(e,stock_tag);EntityAddTag(e,exclusion)
     ensure_throw(e)
     if type(CrossCall)=="function" then pcall(CrossCall,"ew_foxy_stock_register",e) end
@@ -180,10 +183,28 @@ function M.request_pickup(e,player)
     end
     return false
 end
+-- Dismantling an archived inventory is not a player throw. Between
+-- RemoveFromParent and the end-of-step kill a scan can still see a living
+-- world root. Cancel only this entity's transient handles; keep its identity
+-- component and every durable flag for escrow's independent verification.
+local retiring_frame,retiring
+function M.retire_original(e)
+    local c,owner,key=get(e)
+    if not c or owner~=me() then return end
+    local frame=GameGetFrameNum()
+    if retiring_frame~=frame then retiring_frame,retiring=frame,{} end
+    retiring[e]=c
+    pending_pick[e],pending_drop[e]=nil,nil
+    if canonical[key]==e then canonical[key]=nil end
+end
+local function is_retiring(e,c)
+    return retiring and retiring[e]==c and retiring_frame==GameGetFrameNum()
+end
 function M.drop(e)
     local c,owner,id=get(e)
     if not c then return false end
     if EntityHasTag(e,"ew_foxy_ghost_wand") then detach_origin(e,c,id);return true end
+    if is_retiring(e,c) then return true end
     if owner~=me() then return true end -- a remote inventory replica never publishes
     local player=ctx and ctx.my_player and ctx.my_player.entity
     if not local_player(player) then return true end
@@ -193,7 +214,7 @@ end
 local function retire_nested_stock(e,player)
     for _,child in ipairs(EntityGetAllChildren(e) or {}) do
         local c,owner,key=get(child)
-        if c and owner==me() then
+        if c and owner==me() and not is_retiring(child,c) then
             -- A spell embedded in a wand is part of the wand's current deck,
             -- not separate stock. Retire its original slot without sending a
             -- separate DES throw; the parent wand snapshot owns all children.
@@ -212,7 +233,7 @@ local function retire_nested_stock(e,player)
 end
 local function real_drop(e,player)
     local c,owner,key=get(e)
-    if not c or owner~=me() or root(e)~=e then return end
+    if not c or owner~=me() or root(e)~=e or is_retiring(e,c) then return end
     if EntityHasTag(e,"ew_foxy_ghost_wand") then detach_origin(e,c,key);return end
     if not ComponentGetValue2(c,"value_bool") then
         -- A pickup+throw in the same frame can skip the next inventory scan.
@@ -260,7 +281,7 @@ local function cleanup(player)
         local c,who,key=get(e)
         if c and EntityHasTag(e,"ew_foxy_ghost_wand") then
             detach_origin(e,c,key)
-        elseif c and root(e)==e and not pending_drop[e] then
+        elseif c and root(e)==e and not pending_drop[e] and not is_retiring(e,c) then
             if who~=owner or GameHasFlagRun(released_prefix..key) or (M.was_claimed(key) and not ComponentGetValue2(c,"value_bool")) then
                 -- This is a stale unclaimed source or an orphan of a remote
                 -- inventory snapshot. Never delete another peer's held item.
@@ -290,6 +311,7 @@ function M.update()
     local player=ctx and ctx.my_player and ctx.my_player.entity
     if not local_player(player) then return end
     local now=GameGetFrameNum()
+    if retiring and retiring_frame~=now then retiring_frame,retiring=nil,nil end
     -- Before cleanup, discover pickups even if the item callback did not run.
     if next(pending_pick) or now%5==1 then inventory_scan(player) end
     for e,p in pairs(pending_pick) do
@@ -302,7 +324,10 @@ function M.update()
     end
     if now%5==1 then cleanup(player) end
 end
-function M.reset() pending_pick,pending_drop,canonical={},{},{} end
+function M.reset()
+    pending_pick,pending_drop,canonical={},{},{}
+    retiring_frame,retiring=nil,nil
+end
 function M.register_calls()
     util.add_cross_call("ew_foxy_stock_owner",function() return ctx.my_id end)
     util.add_cross_call("ew_foxy_stock_register",function(e)

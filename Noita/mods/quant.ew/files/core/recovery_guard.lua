@@ -140,7 +140,9 @@ local function should_block(e, phase)
             and not GameHasFlagRun("ending_game_completed") and not GameHasFlagRun("ew_kill_player")
     end
     if phase == "release" or not ctx.ready or ctx.run_ended or ctx.is_host or not ctx.proxy_opt
-        or (not ctx.proxy_opt.foxy_recovering and not ctx.recovery_guard_active)
+        -- A terminal bridge may have lost the first recovery flag. The
+        -- caller has checked the admitted guest and the exact original body.
+        or (phase ~= "detached" and not ctx.proxy_opt.foxy_recovering and not ctx.recovery_guard_active)
         or not alive(e) or EntityHasTag(e, "ew_client") or EntityHasTag(e, "heart_statue")
         or EntityHasTag(e, "ew_notplayer") then return false end
     if ctx.proxy_opt.foxy_recovering or phase == "detached" then

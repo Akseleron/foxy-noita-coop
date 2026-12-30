@@ -141,8 +141,66 @@ impl<T> Drop for CloseOnDrop<T> {
     }
 }
 
+// Once a write has failed we cannot tell how much of a frame the peer
+// received. Only a new bridge can safely accept further writes.
+struct FrameWriter<W: Write> {
+    output: Option<BufWriter<W>>,
+    shutdown: fn(W),
+}
+
+impl<W: Write> FrameWriter<W> {
+    fn write_frame(&mut self, encode: impl FnOnce() -> Vec<u8>) -> std::io::Result<()> {
+        let writer = self.output.as_mut().ok_or(std::io::ErrorKind::BrokenPipe)?;
+        let bytes = encode();
+        // Validation happens before either write. A rejected frame leaves
+        // earlier buffered frames and the connection intact.
+        if bytes.is_empty() || bytes.len() > MAX_MESSAGE_LEN as usize {
+            return Err(std::io::Error::new(
+                std::io::ErrorKind::InvalidInput,
+                "Invalid encoded message size",
+            ));
+        }
+        let result = writer
+            .write_all(&(bytes.len() as u32).to_le_bytes())
+            .and_then(|_| writer.write_all(&bytes));
+        self.finish(result)
+    }
+
+    fn flush(&mut self) -> std::io::Result<()> {
+        let writer = self.output.as_mut().ok_or(std::io::ErrorKind::BrokenPipe)?;
+        let result = writer.flush();
+        self.finish(result)
+    }
+
+    fn finish(&mut self, result: std::io::Result<()>) -> std::io::Result<()> {
+        if result.is_err() {
+            self.close();
+        }
+        result
+    }
+
+    // Lua relies on this context only for a terminal I/O failure. A size
+    // check can reject one item without damaging this writer.
+    fn report(&self, error: std::io::Error) -> eyre::Report {
+        let cause = eyre::Report::new(error);
+        if self.output.is_none() {
+            cause.wrap_err("Local bridge writer closed")
+        } else {
+            cause
+        }
+    }
+
+    fn close(&mut self) {
+        if let Some(writer) = self.output.take() {
+            // Dropping a BufWriter normally tries to resend pending bytes.
+            let (stream, _) = writer.into_parts();
+            (self.shutdown)(stream);
+        }
+    }
+}
+
 pub struct MessageSocket<Inbound, Outbound> {
-    socket: BufWriter<TcpStream>,
+    socket: FrameWriter<TcpStream>,
     recv_messages: Arc<Inbox<Inbound>>,
     reader_thread: Option<JoinHandle<()>>,
     _phantom: PhantomData<fn() -> Outbound>,
@@ -182,7 +240,12 @@ impl<Inbound: DecodeOwned + Send + 'static, Outbound: Encode> MessageSocket<Inbo
             // A single world-sync chunk can reach ~82 KB; with the default 8 KB
             // BufWriter capacity every such message went straight to the kernel
             // and could block the game thread. Size the buffer past that.
-            socket: BufWriter::with_capacity(256 * 1024, socket),
+            socket: FrameWriter {
+                output: Some(BufWriter::with_capacity(256 * 1024, socket)),
+                shutdown: |stream| {
+                    let _ = stream.shutdown(std::net::Shutdown::Both);
+                },
+            },
             recv_messages,
             reader_thread,
             _phantom: PhantomData,
@@ -222,39 +285,207 @@ impl<Inbound: DecodeOwned + Send + 'static, Outbound: Encode> MessageSocket<Inbo
         state.closed || !state.frames.is_empty()
     }
 
-    // Reject oversized writes before the length prefix reaches the peer.
     pub fn write(&mut self, value: &Outbound) -> eyre::Result<()> {
-        let encoded = bitcode::encode(value);
-        if encoded.is_empty() || encoded.len() > MAX_MESSAGE_LEN as usize {
-            bail!("Invalid encoded message size");
-        }
         self.socket
-            .write_all(&u32::to_le_bytes(
-                u32::try_from(encoded.len()).wrap_err("Message too large to be sent")?,
-            ))
-            .wrap_err("Couldn't write length to stream")?;
-        self.socket
-            .write_all(&encoded)
-            .wrap_err("Couldn't write message body to stream")?;
-        Ok(())
+            .write_frame(|| bitcode::encode(value))
+            .map_err(|e| self.socket.report(e))
     }
 
     pub fn flush(&mut self) -> eyre::Result<()> {
-        self.socket.flush()?;
-        Ok(())
+        self.socket.flush().map_err(|e| self.socket.report(e))
     }
 }
 
 impl<Inbound, Outbound> Drop for MessageSocket<Inbound, Outbound> {
     fn drop(&mut self) {
         self.recv_messages.close();
-        self.socket
-            .get_mut()
-            .shutdown(std::net::Shutdown::Both)
-            .ok();
+        self.socket.close();
         if let Some(handle) = self.reader_thread.take() {
             handle.join().ok();
         }
         info!("Message socket dropped");
+    }
+}
+
+#[cfg(test)]
+mod writer_tests {
+    use super::*;
+    use std::{cell::RefCell, io, rc::Rc};
+
+    #[derive(Default)]
+    struct Sink {
+        bytes: Vec<u8>,
+        fail_at: Option<usize>,
+        fail_flush: bool,
+        flushes: usize,
+        shutdowns: usize,
+    }
+
+    // Fail exactly once. A retry or a BufWriter drop would otherwise succeed
+    // and append extra bytes, even after shutdown in this deliberately lax sink.
+    struct Probe(Rc<RefCell<Sink>>);
+
+    impl Write for Probe {
+        fn write(&mut self, data: &[u8]) -> io::Result<usize> {
+            let mut s = self.0.borrow_mut();
+            let limit = s.fail_at.map_or(data.len(), |at| at - s.bytes.len());
+            if limit == 0 {
+                s.fail_at = None;
+                return Err(io::ErrorKind::TimedOut.into());
+            }
+            let n = limit.min(data.len());
+            s.bytes.extend_from_slice(&data[..n]);
+            Ok(n)
+        }
+
+        fn flush(&mut self) -> io::Result<()> {
+            let mut s = self.0.borrow_mut();
+            s.flushes += 1;
+            if std::mem::take(&mut s.fail_flush) {
+                return Err(io::ErrorKind::TimedOut.into());
+            }
+            Ok(())
+        }
+    }
+
+    fn pair(capacity: usize) -> (FrameWriter<Probe>, Rc<RefCell<Sink>>) {
+        let sink = Rc::new(RefCell::new(Sink::default()));
+        let writer = FrameWriter {
+            output: Some(BufWriter::with_capacity(capacity, Probe(sink.clone()))),
+            shutdown: |probe| probe.0.borrow_mut().shutdowns += 1,
+        };
+        (writer, sink)
+    }
+
+    fn terminal(mut writer: FrameWriter<Probe>, sink: Rc<RefCell<Sink>>, expected: &[u8]) {
+        assert_eq!(sink.borrow().shutdowns, 1);
+        assert_eq!(
+            writer
+                .write_frame(|| panic!("encoded after failure"))
+                .unwrap_err()
+                .kind(),
+            io::ErrorKind::BrokenPipe
+        );
+        assert_eq!(
+            writer.flush().unwrap_err().kind(),
+            io::ErrorKind::BrokenPipe
+        );
+        writer.close();
+        drop(writer);
+        assert_eq!(sink.borrow().shutdowns, 1);
+        assert_eq!(sink.borrow().bytes, expected);
+    }
+
+    #[test]
+    fn partial_next_frame_in_production_buffer_is_terminal() {
+        const CAP: usize = 256 * 1024;
+        let large = vec![0x55; CAP - 9];
+        let mut raw = (large.len() as u32).to_le_bytes().to_vec();
+        raw.extend_from_slice(&large);
+        raw.extend_from_slice(&[4, 0, 0, 0, 1, 2, 3, 4]);
+        for cut in [CAP - 3, CAP - 1, CAP + 1] {
+            let (mut writer, sink) = pair(CAP);
+            writer.write_frame(|| large.clone()).unwrap();
+            sink.borrow_mut().fail_at = Some(cut);
+            let err = writer
+                .write_frame(|| vec![1, 2, 3, 4])
+                .and_then(|_| writer.flush())
+                .unwrap_err();
+            let failure = writer.report(err);
+            assert_eq!(failure.to_string(), "Local bridge writer closed");
+            assert_eq!(
+                failure.downcast_ref::<io::Error>().unwrap().kind(),
+                io::ErrorKind::TimedOut
+            );
+            terminal(writer, sink, &raw[..cut]);
+        }
+    }
+
+    #[test]
+    fn closed_writer_rejects_both_entry_points_while_a_new_socket_starts_clean() {
+        fn connect() -> (MessageSocket<Vec<u8>, Vec<u8>>, TcpStream) {
+            let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+            let sender = MessageSocket::connect(&listener.local_addr().unwrap()).unwrap();
+            let (reader, _) = listener.accept().unwrap();
+            reader
+                .set_read_timeout(Some(Duration::from_secs(2)))
+                .unwrap();
+            (sender, reader)
+        }
+        let (mut failed, mut peer) = connect();
+        failed.write(&vec![1, 2]).unwrap();
+        failed.socket.close();
+        for e in [
+            failed.flush().unwrap_err(),
+            failed.write(&vec![3]).unwrap_err(),
+        ] {
+            assert_eq!(e.to_string(), "Local bridge writer closed");
+        }
+        drop(failed);
+        assert_eq!(peer.read(&mut [0u8]).unwrap(), 0);
+        let (mut fresh, mut reader) = connect();
+        let bytes = vec![4, 5, 6];
+        fresh.write(&bytes).unwrap();
+        fresh.flush().unwrap();
+        assert_eq!(read_one::<Vec<u8>>(&mut reader).unwrap().0, bytes);
+    }
+
+    #[test]
+    fn short_prefix_or_body_is_terminal() {
+        let frame = [4, 0, 0, 0, 7, 8, 9, 10];
+        for cut in 0..frame.len() {
+            let (mut writer, sink) = pair(1);
+            sink.borrow_mut().fail_at = Some(cut);
+            let error = writer.write_frame(|| frame[4..].to_vec()).unwrap_err();
+            assert_eq!(error.kind(), io::ErrorKind::TimedOut);
+            terminal(writer, sink, &frame[..cut]);
+        }
+    }
+
+    #[test]
+    fn failed_buffer_drain_never_replays_even_on_drop() {
+        for explicit in [false, true] {
+            let (mut writer, sink) = pair(10);
+            writer.write_frame(|| vec![1, 2, 3]).unwrap();
+            sink.borrow_mut().fail_at = Some(5);
+            let result = if explicit {
+                writer.flush()
+            } else {
+                writer.write_frame(|| vec![4]) // prefix triggers implicit drain
+            };
+            assert_eq!(result.unwrap_err().kind(), io::ErrorKind::TimedOut);
+            terminal(writer, sink, &[3, 0, 0, 0, 1]);
+        }
+    }
+
+    #[test]
+    fn flush_failure_is_terminal_even_after_all_bytes_were_sent() {
+        let (mut writer, sink) = pair(64);
+        writer.write_frame(|| vec![6]).unwrap();
+        sink.borrow_mut().fail_flush = true;
+        assert_eq!(writer.flush().unwrap_err().kind(), io::ErrorKind::TimedOut);
+        terminal(writer, sink.clone(), &[1, 0, 0, 0, 6]);
+        assert_eq!(sink.borrow().flushes, 1);
+    }
+
+    #[test]
+    fn rejected_frame_preserves_order_and_buffering() {
+        let (mut writer, sink) = pair(64);
+        writer.write_frame(|| vec![7, 8]).unwrap();
+        assert_eq!(
+            writer.write_frame(Vec::new).unwrap_err().kind(),
+            io::ErrorKind::InvalidInput
+        );
+        let rejected = writer.write_frame(Vec::new).unwrap_err();
+        assert_eq!(
+            writer.report(rejected).to_string(),
+            "Invalid encoded message size"
+        );
+        writer.write_frame(|| vec![9]).unwrap();
+        assert!(sink.borrow().bytes.is_empty());
+        writer.flush().unwrap();
+        assert_eq!(sink.borrow().bytes, [2, 0, 0, 0, 7, 8, 1, 0, 0, 0, 9]);
+        assert_eq!(sink.borrow().flushes, 1);
+        assert_eq!(sink.borrow().shutdowns, 0);
     }
 }

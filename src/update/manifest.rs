@@ -13,7 +13,7 @@ pub const ROOT: &str = ".foxy-updates";
 pub const BASE: Version = Version([5, 4, 0]);
 // Unsigned development proxies must advertise the game they actually ship.
 // The first supported starter and the signed upgrade floor stay at 5.4.0.
-const BASE_GAME: Version = Version([5, 4, 2]);
+const BASE_GAME: Version = Version([5, 4, 3]);
 pub const BASE_TEST: bool = true;
 const PUBLISHER: &[u8; 32] = include_bytes!("publisher.pub");
 

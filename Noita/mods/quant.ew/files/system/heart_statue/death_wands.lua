@@ -171,9 +171,10 @@ local function read()
     return records,false
 end
 
-local function safe_destroy(e)
+local function safe_destroy(e,before_detach)
     if not alive(e) then return end
-    for _,child in ipairs(EntityGetAllChildren(e) or {}) do safe_destroy(child) end
+    if before_detach then before_detach(e) end
+    for _,child in ipairs(EntityGetAllChildren(e) or {}) do safe_destroy(child,before_detach) end
     for _,lua in ipairs(EntityGetComponentIncludingDisabled(e,"LuaComponent") or {}) do
         if lua and lua~=0 then
             ComponentSetValue2(lua,"execute_on_removed",false)
@@ -197,7 +198,13 @@ function M.retire_originals(player)
     if count()==nil then return end
     local old={}
     each_wand(player,function(e) old[#old+1]=e end)
-    for _,e in ipairs(old) do safe_destroy(e) end
+    local stock=dofile_once("mods/quant.ew/files/system/shop_slots/stock.lua")
+    local state=dofile_once("mods/quant.ew/files/system/entity_sync_helper/wand_state.lua")
+    local function retire(e)
+        state.retire(e)
+        stock.retire_original(e)
+    end
+    for _,e in ipairs(old) do safe_destroy(e,retire) end
 end
 
 local function clean_sync(e)

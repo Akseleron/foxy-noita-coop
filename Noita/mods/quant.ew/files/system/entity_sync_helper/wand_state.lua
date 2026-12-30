@@ -25,6 +25,17 @@ function M.prepare(e,confirmed_drop)
     end
     return true
 end
+-- A vanilla wand can have an outstanding native throw without stock
+-- metadata. Its detached children are still visible until end of step.
+local retired,retired_frame
+function M.retire(e)
+    local frame=GameGetFrameNum()
+    if retired_frame~=frame then retired,retired_frame={},frame end
+    retired[e]=true
+end
+function M.retiring(e)
+    return retired and retired[e] and retired_frame==GameGetFrameNum()
+end
 function M.ready(e)
     return e and e~=0 and EntityGetIsAlive(e) and EntityGetRootEntity(e)==e
 end

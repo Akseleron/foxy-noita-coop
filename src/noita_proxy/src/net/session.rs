@@ -113,6 +113,12 @@ struct Stream {
     // Unlike the Gap request, this fence survives partial replay. A frame
     // beyond a hole is discarded, so it too must be admitted in order.
     missing_through: u64,
+    // Last outbound sequence already in flight when the path returned.
+    // Later sends must not extend this boundary while the old prefix drains.
+    resume_through: u64,
+    // First unconfirmed record at capture. Repeated downlink traffic with
+    // the same stalled ACK must not move the boundary on every heartbeat.
+    resume_from: u64,
     last_gap: Option<(u64, Instant)>,
     recovery: Option<recovery::Check>,
     announced: bool,
@@ -175,6 +181,8 @@ impl Stream {
             replay: None,
             gap: false,
             missing_through: 0,
+            resume_through: 0,
+            resume_from: 0,
             last_gap: None,
             recovery: None,
             announced: false,
@@ -258,13 +266,22 @@ impl Stream {
                 .map_or(0, |(item, offset)| item.data.len() - offset)
     }
 
-    fn path_stalled(&self, now: Instant) -> bool {
+    fn inbound_stalled(&self, now: Instant) -> bool {
         !self.ready
             || self.suspended
             || now.saturating_duration_since(self.last_receive) >= SILENCE
-            || (self.rx < self.missing_through && !self.biome.ahead())
+    }
+
+    fn transport_stalled(&self, now: Instant) -> bool {
+        self.inbound_stalled(now)
             || (self.reliable_bytes() != 0
                 && now.saturating_duration_since(self.last_progress) >= Duration::from_secs(8))
+    }
+
+    fn path_stalled(&self, now: Instant) -> bool {
+        self.transport_stalled(now)
+            || self.first_pending() <= self.resume_through
+            || (self.rx < self.missing_through && !self.biome.ahead())
     }
 
     fn stats(&self, now: Instant) -> Stats {
@@ -381,6 +398,19 @@ impl Stream {
             });
             return;
         }
+        if kind == "game_closed" {
+            // A postponed input must not leave after the ordered close.
+            // Casts and item transactions already have their own reliable
+            // records. Leave that transcript and other live classes intact.
+            let before = self.live.len();
+            self.live.retain(|q| {
+                !matches!(q.kind, "player_motion" | "player_change" | "coordinates")
+            });
+            self.live_bytes = self.live.iter().map(|q| q.data.len()).sum();
+            self.old_live += (before - self.live.len()) as u64;
+            self.hints.forget_positions();
+            self.hints.snapshots.forget("coordinates");
+        }
         // Large absolute snapshots can use the ordered lane. They bypass
         // repetition control but invalidate a previous short value.
         self.hints.snapshots.forget(kind);
@@ -428,9 +458,31 @@ impl Stream {
         }
     }
 
+    // Within this stream the peer's admitted prefix cannot shrink. With
+    // an empty flight, tx - 1 is still the last confirmed sequence. Equal
+    // ACKs are legal: an idle peer sends them as heartbeats.
+    fn regressed_ack(&self, ack: u64) -> bool {
+        ack < self.first_pending().saturating_sub(1)
+    }
+
     fn acknowledge(&mut self, ack: u64, now: Instant) -> Result<(), Fault> {
         if ack >= self.tx {
             return Err(Fault::History);
+        }
+        // Capture before updating last_progress or last_receive. A current
+        // position can carry a single delayed pre-outage ACK even while
+        // the return path is still blocked. Do not resume gameplay on it.
+        // Keep accepting and acknowledging data in both directions.
+        // A replacement or another period of silence is a new outage, even
+        // if the previous prefix has only partially drained. On a continuous
+        // downlink recapture only after fresh progress stalls again.
+        if self.announced
+            && let Some(last) = self.flight.back()
+            && (self.inbound_stalled(now)
+                || (self.first_pending() != self.resume_from && self.transport_stalled(now)))
+        {
+            self.resume_from = self.first_pending();
+            self.resume_through = last.sequence;
         }
         while self.flight.front().is_some_and(|f| f.sequence <= ack) {
             let flight = self.flight.pop_front().unwrap();
@@ -448,6 +500,11 @@ impl Stream {
     }
 
     fn receive(&mut self, h: Header, body: &[u8], now: Instant) -> Result<Vec<NetMsg>, Fault> {
+        if self.biome.predates_map(h) {
+            self.old_live += 1;
+            return Ok(Vec::new());
+        }
+        let older = self.regressed_ack(h.ack);
         let advances_ack = h.ack >= self.first_pending();
         self.acknowledge(h.ack, now)?;
         let messages = match h.kind {
@@ -457,7 +514,7 @@ impl Stream {
                     // table retains the suffix until our own game has loaded.
                     let ahead = h.sequence.saturating_sub(self.rx);
                     self.biome.held |= (1..=MAX_FLIGHT_MESSAGES as u64).contains(&ahead);
-                    if advances_ack || ahead == 1 {
+                    if advances_ack || (!older && ahead == 1) {
                         self.heard(h.kind, now);
                     }
                     return Ok(Vec::new());
@@ -541,9 +598,11 @@ impl Stream {
             Kind::Reject => return Err(Fault::Version),
             _ => return Err(Fault::Malformed),
         };
-        // A replay of already applied data with no new ACK is not evidence
-        // of a recovered path. Keep sending the cumulative ACK regardless.
-        self.heard(h.kind, now);
+        // A delayed record can still fill an ordered hole. Deliver and ACK
+        // it normally, but its older reverse prefix cannot prove recovery.
+        if !older {
+            self.heard(h.kind, now);
+        }
         Ok(messages)
     }
 
@@ -1413,6 +1472,12 @@ impl Session {
             if header.run != self.run || header.target != self.local {
                 return events;
             }
+            // A delayed, correctly addressed greeting from the same run
+            // cannot reopen a replacement transport. Still answer Hello
+            // above so the peer can negotiate with its current prefix.
+            if stream.regressed_ack(header.ack) {
+                return events;
+            }
             if header.features & REQUIRED != REQUIRED
                 || header.sequence > stream.rx + 1
                 || stream.acknowledge(header.ack, now).is_err()
@@ -1451,7 +1516,7 @@ impl Session {
             Ok(messages) => events.extend(
                 messages
                     .into_iter()
-                    .filter(|message| stream.biome.accepts(self.generation, header, message))
+                    .filter(|message| stream.biome.accepts(self.generation, message))
                     .map(|message| Event::Message(id, message)),
             ),
             Err(reason) => {

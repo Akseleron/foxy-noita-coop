@@ -2,7 +2,7 @@ for file in pairs(dofile_once("mods/quant.ew/files/system/world_wands/chest_scri
     ModLuaFileAppend(file, "mods/quant.ew/files/resource/cbs/chest_sync.lua")
 end
 
-ModLuaFileAppend("data/scripts/buildings/forge_item_convert.lua", "mods/quant.ew/files/system/forge/append.lua")
+-- Forge conversion is patched in place. Ownership and the kill hook share its locals.
 util.prepend(
     "data/scripts/buildings/forge_item_convert.lua",
     "local converted = false",
@@ -190,7 +190,7 @@ function mod.on_world_update()
     chest = {}
     broken_wands = {}
     for ent, deadline in pairs(c_thrown) do
-        if EntityGetIsAlive(ent) then
+        if EntityGetIsAlive(ent) and not wand_state.retiring(ent) then
             if wand_state.ready(ent) then
                 -- Native DES classifies a parented wand as a non-item and
                 -- may serialize it by filename, regenerating its spell deck.

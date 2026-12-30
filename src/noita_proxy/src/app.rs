@@ -62,6 +62,7 @@ enum AppState {
         peer: Peer,
     },
     ConnectedLobby {
+        leave: LeaveLobby,
         netman: NetManStopOnDrop,
         noita_launcher: NoitaLauncher,
     },
@@ -87,6 +88,121 @@ enum ConnectedMenu {
     Map,
     NoitaLog,
     ProxyLog,
+}
+
+// Keep the destructive action outside the tab flow. The stable tabs never
+// change position when the optional ban list or a mod query appears.
+fn lobby_tabs(
+    ui: &mut Ui,
+    page: &mut ConnectedMenu,
+    update_badge: String,
+    has_bans: bool,
+    has_mods: bool,
+) {
+    ui.horizontal_wrapped(|ui| {
+        ui.spacing_mut().item_spacing.x = 4.0;
+        ui.spacing_mut().interact_size.y = 24.0;
+        for (tab, key) in [
+            (ConnectedMenu::Normal, "ew-tab-lobby"),
+            (ConnectedMenu::Settings, "ew-tab-game"),
+            (ConnectedMenu::VoIP, "ew-tab-voice"),
+            (ConnectedMenu::Map, "ew-tab-map"),
+            (ConnectedMenu::NoitaLog, "ew-tab-noita-log"),
+            (ConnectedMenu::ProxyLog, "ew-tab-proxy-log"),
+            (ConnectedMenu::ConnectionInfo, "ew-tab-connection"),
+        ] {
+            ui.selectable_value(page, tab, tr(key));
+        }
+        ui.selectable_value(page, ConnectedMenu::Updates, update_badge);
+        if has_bans {
+            ui.selectable_value(page, ConnectedMenu::BanList, tr("ew-tab-bans"));
+        }
+        if has_mods {
+            ui.selectable_value(page, ConnectedMenu::Mods, tr("ew-tab-mods"));
+        }
+    });
+    ui.separator();
+}
+
+// Belongs to this particular ConnectedLobby, so a lost connection cannot
+// leave a pending confirmation behind for the next session.
+#[derive(Default, PartialEq, Eq, Clone, Copy)]
+enum LeaveLobby {
+    #[default]
+    Closed,
+    Opening,
+    Open,
+}
+
+impl LeaveLobby {
+    fn footer(&mut self, ui: &mut Ui) {
+        egui::TopBottomPanel::bottom("lobby_leave")
+            .frame(egui::Frame::NONE.inner_margin(Margin::symmetric(0, 5)))
+            .exact_height(38.0)
+            .show_separator_line(true)
+            .show_inside(ui, |ui| {
+                let label = RichText::new(tr("ew-back-out")).color(ui.visuals().warn_fg_color);
+                if ui
+                    .add_sized([ui.available_width(), 28.0], Button::new(label))
+                    .on_hover_ui(|ui| {
+                        ui.label(tr("ew-back-out-help"));
+                    })
+                    .clicked()
+                    && *self == Self::Closed
+                {
+                    *self = Self::Opening;
+                }
+            });
+    }
+
+    // Do not reuse the click that opened the prompt. Cancellation wins even
+    // when a pointer release and Escape arrive in the same input frame.
+    fn decide(&mut self, cancel: bool, confirm: bool) -> bool {
+        let leave = *self == Self::Open && confirm && !cancel;
+        if cancel || leave {
+            *self = Self::Closed;
+        } else if *self == Self::Opening {
+            *self = Self::Open;
+        }
+        leave
+    }
+
+    fn confirmed(&mut self, ctx: &Context, host: bool, playing: bool, stopped: bool) -> bool {
+        if *self == Self::Closed {
+            return false;
+        }
+        let opening = *self == Self::Opening;
+        let modal = egui::Modal::new(egui::Id::new("confirm_lobby_leave")).show(ctx, |ui| {
+            ui.set_width((ctx.screen_rect().width() - 48.0).clamp(120.0, 380.0));
+            ui.heading(tr("ew-leave-title"));
+            ui.add_space(4.0);
+            ui.label(tr(if stopped {
+                "foxy-net-stopped"
+            } else if host {
+                "ew-leave-host"
+            } else {
+                "ew-leave-guest"
+            }));
+            if playing {
+                ui.colored_label(ui.visuals().warn_fg_color, tr("ew-leave-running"));
+            }
+            ui.add_space(6.0);
+            ui.separator();
+            ui.horizontal_wrapped(|ui| {
+                ui.spacing_mut().interact_size.y = 28.0;
+                let stay = ui.button(tr("ew-leave-stay"));
+                if opening {
+                    stay.request_focus();
+                }
+                let label = RichText::new(tr("ew-leave-confirm")).color(ui.visuals().warn_fg_color);
+                let exit = ui.add_enabled(!opening, Button::new(label));
+                (stay.clicked(), exit.clicked())
+            })
+            .inner
+        });
+        let (stay, leave) = modal.inner;
+        self.decide(modal.should_close() || stay, modal.is_top_modal && leave)
+    }
 }
 
 // This timer only reveals an exit route. It never gives up on a slow host,
@@ -389,6 +505,7 @@ impl App {
         self.moderation = Moderation::default();
         let handle = netman.clone().start(player_path);
         self.state = AppState::ConnectedLobby {
+            leave: LeaveLobby::default(),
             netman: NetManStopOnDrop(netman, Some(handle)),
             noita_launcher: NoitaLauncher::new(
                 &self.paths,
@@ -1057,13 +1174,13 @@ impl App {
 
     fn show_lobby(&mut self, ctx: &Context) {
         let AppState::ConnectedLobby {
+            leave,
             netman,
             noita_launcher,
         } = &mut self.state
         else {
             panic!("Called in incorrect state");
         };
-        let mut goto_menu = false;
         let stopped = netman.stopped.load(Ordering::Relaxed);
         // Do not launch a new process just because a previous host session
         // was ready once. Existing game sockets continue to receive recovery.
@@ -1080,6 +1197,9 @@ impl App {
         let playing = local_connected || noita_launcher.check_if_noita_running();
         self.self_update.tick(ctx, Some(netman), playing);
         egui::TopBottomPanel::bottom("noita_status").show(ctx, |ui| {
+            if *leave != LeaveLobby::Closed {
+                ui.disable();
+            }
             ui.add_space(3.0);
             if let Some(error) = self.run_save_state.issue() {
                 ui.colored_label(
@@ -1140,71 +1260,28 @@ impl App {
             .resizable(false)
             .exact_width(230.0)
             .show(ctx, |ui| {
+                if *leave != LeaveLobby::Closed {
+                    ui.disable();
+                }
+                leave.footer(ui);
                 ui.add_space(3.0);
+                ui.strong(tr("ew-lobby-players"));
+                ui.separator();
                 show_player_list(ui, netman, &mut self.connected_menu, &mut self.connection);
             });
         let mods = netman.active_mods.lock().unwrap().current();
         egui::CentralPanel::default().show(ctx, |ui| {
-            ui.horizontal_wrapped(|ui| {
-                ui.selectable_value(
-                    &mut self.connected_menu,
-                    ConnectedMenu::Normal,
-                    tr("ew-tab-lobby"),
-                );
-                ui.selectable_value(
-                    &mut self.connected_menu,
-                    ConnectedMenu::Settings,
-                    tr("ew-tab-game"),
-                );
-                ui.selectable_value(
-                    &mut self.connected_menu,
-                    ConnectedMenu::VoIP,
-                    tr("ew-tab-voice"),
-                );
-                ui.selectable_value(
-                    &mut self.connected_menu,
-                    ConnectedMenu::Map,
-                    tr("ew-tab-map"),
-                );
-                ui.selectable_value(
-                    &mut self.connected_menu,
-                    ConnectedMenu::NoitaLog,
-                    tr("ew-tab-noita-log"),
-                );
-                ui.selectable_value(
-                    &mut self.connected_menu,
-                    ConnectedMenu::ProxyLog,
-                    tr("ew-tab-proxy-log"),
-                );
-                ui.selectable_value(
-                    &mut self.connected_menu,
-                    ConnectedMenu::ConnectionInfo,
-                    tr("ew-tab-connection"),
-                );
-                if !netman.ban_list.lock().unwrap().is_empty() {
-                    ui.selectable_value(
-                        &mut self.connected_menu,
-                        ConnectedMenu::BanList,
-                        tr("ew-tab-bans"),
-                    );
-                }
-                if mods.is_some() {
-                    ui.selectable_value(
-                        &mut self.connected_menu,
-                        ConnectedMenu::Mods,
-                        tr("ew-tab-mods"),
-                    );
-                }
-                if ui
-                    .button(tr("ew-back-out"))
-                    .on_hover_text(tr("ew-back-out-help"))
-                    .clicked()
-                {
-                    goto_menu = true
-                }
-                ui.selectable_value(&mut self.connected_menu, ConnectedMenu::Updates, self.self_update.badge());
-            });
-            ui.separator();
+            if *leave != LeaveLobby::Closed {
+                ui.disable();
+            }
+            let has_bans = !netman.ban_list.lock().unwrap().is_empty();
+            lobby_tabs(
+                ui,
+                &mut self.connected_menu,
+                self.self_update.badge(),
+                has_bans,
+                mods.is_some(),
+            );
             if stopped {
                 ui.colored_label(Color32::LIGHT_RED, tr("foxy-net-stopped"));
                 if let Some(err) = netman.error.lock().unwrap().as_ref() {
@@ -1319,6 +1396,7 @@ impl App {
                                 match noita_launcher.launch_token() {
                                     LaunchTokenResult::Ok(mut token) => {
                                         let start_auto = !resync
+                                            && *leave == LeaveLobby::Closed
                                             && self.can_start_automatically
                                             && self.app_saved_state.start_game_automatically;
                                         if start_auto
@@ -1571,7 +1649,10 @@ impl App {
                 );
             }
         });
-        goto_menu |= netman.back_out.load(Ordering::Relaxed);
+        // Server kicks and terminal network exits are not user requests.
+        let goto_menu = netman.back_out.load(Ordering::Relaxed)
+            || (*leave != LeaveLobby::Closed
+                && leave.confirmed(ctx, netman.peer.is_host(), playing, stopped));
         netman
             .enable_recorder
             .store(self.app_saved_state.record_all, Ordering::Relaxed);
@@ -1589,10 +1670,7 @@ impl eframe::App for App {
             AppState::Connect => {
                 self.connect_screen(ctx);
             }
-            AppState::ConnectedLobby {
-                netman,
-                noita_launcher: _,
-            } => {
+            AppState::ConnectedLobby { netman, .. } => {
                 if let steam_networking::ExtraPeerState::CouldNotConnect(err) = netman.peer.state()
                 {
                     self.notify_error(err);
@@ -1858,10 +1936,22 @@ fn show_player_list(
     connection.sample(netman);
     ScrollArea::vertical().auto_shrink(false).show(ui, |ui| {
         let me = netman.peer.my_id();
+        let host = netman.peer.host_id();
+        let can_moderate = netman.peer.is_host();
+        // One role translation per kind in this frame, even for a large room.
+        let guest_role = std::cell::OnceCell::new();
         for (peer, health) in connection.roster(me) {
-            let role = peer_role(peer, netman);
-            let peer_str = peer.to_string();
-            let username = connection.name(peer).unwrap_or(&peer_str);
+            let role = if peer == host {
+                std::borrow::Cow::Owned(tr("player_host"))
+            } else if peer == me {
+                std::borrow::Cow::Owned(tr("player_me"))
+            } else {
+                std::borrow::Cow::Borrowed(guest_role.get_or_init(|| tr("player_player")).as_str())
+            };
+            let username = connection
+                .name(peer)
+                .map(std::borrow::Cow::Borrowed)
+                .unwrap_or_else(|| std::borrow::Cow::Owned(peer.to_string()));
             let mina = connection.portraits.get(&peer);
             ui.push_id(("player", peer), |ui| {
                 ui.group(|ui| {
@@ -1870,17 +1960,18 @@ fn show_player_list(
                         "mismatch" => (egui::Color32::LIGHT_RED, tr("ew-integrity-mismatch")),
                         _ => (egui::Color32::YELLOW, tr("ew-integrity-unverified")),
                     };
-                    ui.colored_label(color, label)
-                        .on_hover_text(tr("ew-integrity-explain"));
+                    ui.colored_label(color, label).on_hover_ui(|ui| {
+                        ui.label(tr("ew-integrity-explain"));
+                    });
                     ui.horizontal(|ui| {
                         if let Some(img) = mina {
                             display_player_skin(ui, img, 4.0);
                         }
-                        ui.vertical(|ui| roster_label(ui, username, &role, peer, health));
+                        ui.vertical(|ui| roster_label(ui, &username, &role, peer, health));
                     });
-                    if peer != netman.peer.my_id() {
+                    if peer != me {
                         ui.horizontal_wrapped(|ui| {
-                            if netman.peer.is_host() {
+                            if can_moderate {
                                 if ui.button(tr("foxy-kick")).clicked() {
                                     *page = ConnectedMenu::Review(Review::new(peer, Action::Kick));
                                 }
@@ -1898,16 +1989,6 @@ fn show_player_list(
             });
         }
     });
-}
-
-fn peer_role(peer: OmniPeerId, netman: &Arc<NetManager>) -> String {
-    if peer == netman.peer.host_id() {
-        tr("player_host")
-    } else if peer == netman.peer.my_id() {
-        tr("player_me")
-    } else {
-        tr("player_player")
-    }
 }
 
 #[cfg(test)]

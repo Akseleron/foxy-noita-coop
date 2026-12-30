@@ -186,6 +186,12 @@ function M.make_ghost(heart)
         local codec=base64_lib()
         local selected,first
         local data=stock(x,y)
+        -- Save & Quit can turn the v2 LF separators into CRLF. Normalize
+        -- the local copy only. Never trim or rewrite the base64 payloads.
+        if data:find("\r",1,true) then
+            data=data:gsub("\r\n","\n")
+            assert(not data:find("\r",1,true),"invalid death inventory line break")
+        end
         local count=0
         for line in data:gmatch("[^\n]+") do
             if line:sub(1,3)=="hp:" then

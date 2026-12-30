@@ -3,7 +3,7 @@
 local M={}
 local prefix="ew_foxy_inventory_escrow_v1_"
 local max_items=128
-local retiring
+local retiring,consumed,rollback_wait
 local function alive(e) return type(e)=="number" and e~=0 and EntityGetIsAlive(e) end
 local function comp(e,k)
     if not alive(e) then return end
@@ -111,12 +111,22 @@ local function entries(player,death_wands)
     end
     return regs,inv
 end
-function M.clear()
-    retiring=nil
+local function clear_rows()
+    retiring,consumed,rollback_wait=nil,nil,nil
     local n=tonumber(GlobalsGetValue(prefix.."count","0")) or 0
     GlobalsSetValue(prefix.."commit","")
     GlobalsSetValue(prefix.."count","")
     for i=1,math.min(max_items,n) do GlobalsSetValue(prefix..i,"") end
+end
+-- Keep negative proof until a new death or a successful restore. Losing
+-- certification must not silently turn a current archive into a legacy one.
+function M.clear()
+    clear_rows()
+    GlobalsSetValue(prefix.."requires_commit","")
+end
+function M.required()
+    return GlobalsGetValue(prefix.."requires_commit","")=="1"
+        or GlobalsGetValue(prefix.."commit","")~=""
 end
 function M.prepare(player,archive,scope,death_wands)
     local ok,rec=pcall(function()
@@ -137,6 +147,7 @@ function M.prepare(player,archive,scope,death_wands)
         end
         GlobalsSetValue(prefix.."count",tostring(#regs))
         GlobalsSetValue(prefix.."nonce",tostring(nonce))
+        GlobalsSetValue(prefix.."requires_commit","1")
         return {items=regs,player=player,scope=scope,digest=digest(archive),rows=digest(table.concat(hashes,";")),nonce=nonce,x=x,y=y}
     end)
     if ok then return rec end
@@ -158,8 +169,8 @@ function M.matches(rec,death_wands)
     return ok and match==true
 end
 function M.commit(rec,retired)
-    if not rec or not retired or alive(rec.player) then M.clear(); return false end
-    for _,r in ipairs(rec.items) do if alive(r.entity) then M.clear();return false end end
+    if not rec or not retired or alive(rec.player) then clear_rows(); return false end
+    for _,r in ipairs(rec.items) do if alive(r.entity) then clear_rows();return false end end
     GlobalsSetValue(prefix.."commit",pack({scope=rec.scope,digest=rec.digest,rows=rec.rows,nonce=rec.nonce,count=#rec.items,x=rec.x,y=rec.y}))
     return true
 end
@@ -169,7 +180,7 @@ end
 -- Inspect the originals exactly once on the next step. Waiting until a
 -- surviving drop eventually disappears could certify someone else's loot.
 function M.defer(rec,retired,frame)
-    if not rec or not retired then M.clear(); return false end
+    if not rec or not retired then clear_rows(); return false end
     retiring={rec=rec,frame=frame}
     return true
 end
@@ -183,15 +194,15 @@ function M.verify_retirement(frame,scope,dead)
     if tostring(rec.nonce)~=GlobalsGetValue(prefix.."nonce","") then return false end
     if frame~=previous+1 or not dead or rec.scope~=scope
         or rec.digest~=digest(GlobalsGetValue("ew_local_player_dead","")) then
-        M.clear()
+        clear_rows()
         return false
     end
     return M.commit(rec,true)
 end
-function M.read(scope,archive)
+local function read_commit(scope,archive,token)
     if type(archive)~="string" or archive=="" then return nil end
     local ok,rec=pcall(function()
-        local r=unpack_value(GlobalsGetValue(prefix.."commit",""))
+        local r=unpack_value(token)
         assert(type(r)=="table" and r.scope==scope and r.digest==digest(archive))
         assert(tostring(r.nonce)==GlobalsGetValue(prefix.."nonce",""))
         assert(type(r.count)=="number" and r.count>=0 and r.count<=max_items and r.count%1==0
@@ -210,6 +221,9 @@ function M.read(scope,archive)
     end)
     if ok then return rec end
 end
+function M.read(scope,archive)
+    return read_commit(scope,archive,GlobalsGetValue(prefix.."commit",""))
+end
 -- Consume before any replacement becomes an authoritative local player.
 -- On a validated cleanup rollback, retry may reopen the same transaction.
 function M.consume(scope,archive)
@@ -217,18 +231,77 @@ function M.consume(scope,archive)
     if not rec then return nil end
     local token=GlobalsGetValue(prefix.."commit","")
     GlobalsSetValue(prefix.."commit","")
+    consumed={rec=rec,token=token,frame=GameGetFrameNum and GameGetFrameNum()}
     return rec,token
 end
-function M.rollback(rec,token,cleanup_verified)
+local function reopen(rec,token,cleanup_verified)
     if not cleanup_verified or not rec or type(token)~="string" or token=="" then return false end
     if GlobalsGetValue(prefix.."commit","")~="" or tostring(rec.nonce)~=GlobalsGetValue(prefix.."nonce","") then return false end
+    consumed=nil
     GlobalsSetValue(prefix.."commit",token)
     return true
 end
+
+function M.rollback(rec,token,cleanup_verified)
+    -- An old caller's proof must not unlock a second failed attempt in
+    -- the same death episode, even if the persisted token is identical.
+    if not consumed or consumed.rec~=rec or consumed.token~=token or consumed.complete==false then return false end
+    return reopen(rec,token,cleanup_verified)
+end
+
+-- Recovery of a lost body consumes its certificate first. safe_destroy
+-- detaches children before EntityKill, so checking only the root or only
+-- the current frame would be unsafe. Track every ID before detachment.
+local function remember(ids,e)
+    if ids[e] then return end
+    assert(alive(e),"invalid scratch entity")
+    ids[e]=true
+    for _,child in ipairs(EntityGetAllChildren(e) or {}) do remember(ids,child) end
+end
+
+-- Caller has scheduled destruction of the scratch player, BEFORE invoking
+-- SetPlayerEntity. An unknown native result must never reopen this proof.
+function M.defer_rollback(rec,token,player,frame)
+    local a=consumed
+    if rollback_wait or not a or a.rec~=rec or a.token~=token or a.player~=player
+        or not a.complete or not frame or a.frame~=frame then return false end
+    consumed=nil
+    rollback_wait=a
+    return true
+end
+function M.rollback_pending()
+    return rollback_wait~=nil
+end
+function M.verify_rollback(frame,scope,dead,current)
+    local a=rollback_wait
+    if not a or frame==a.frame then return false end
+    rollback_wait=nil
+    if frame~=a.frame+1 or not dead or alive(current) or scope~=a.rec.scope
+        or GlobalsGetValue(prefix.."commit","")~="" or GlobalsGetValue(prefix.."requires_commit","")~="1"
+        or tostring(a.rec.nonce)~=GlobalsGetValue(prefix.."nonce","") then return false end
+    for id in pairs(a.ids) do if alive(id) then return false end end
+    -- Validate the saved rows and body without publishing a commit for even
+    -- one frame. A new death, changed archive or bad row invalidates the retry.
+    if not read_commit(scope,GlobalsGetValue("ew_local_player_dead",""),a.token) then return false end
+    return reopen(a.rec,a.token,true)
+end
+
 function M.restore_inventory(player,rec,death_wands)
     local clones={}
+    local attempt=consumed and consumed.rec==rec and consumed
     local native_call_inflight=false
+    local reason="invalid"
+    local function check(valid,code)
+        if not valid then reason=code;error(code,0) end
+    end
     local ok,active=pcall(function()
+        if attempt then
+            native_call_inflight=true
+            assert(not attempt.ids,"spent restore attempt")
+            attempt.ids,attempt.player={},player
+            remember(attempt.ids,player)
+            native_call_inflight=false
+        end
         local inv=inventory(player)
         assert(inv.q and inv.f,"restore body inventory invalid")
         local x,y=EntityGetTransform(player)
@@ -236,10 +309,12 @@ function M.restore_inventory(player,rec,death_wands)
         for _,r in ipairs(rec.items) do
             native_call_inflight=true
             local e=util.deserialize_entity(r.data,x,y)
-            native_call_inflight=false
+            assert(alive(e),"invalid item clone")
             clones[#clones+1]=e
-            assert(alive(e) and not foreign(e),"invalid item clone")
-            assert(item_signature(e,death_wands)==r.signature,"item state mismatch")
+            if attempt then remember(attempt.ids,e) end
+            native_call_inflight=false
+            check(not foreign(e),"foreign")
+            check(item_signature(e,death_wands)==r.signature,"mismatch")
             r.clone=e
         end
         -- Reject release/foreign-source or another live canonical object.
@@ -253,9 +328,9 @@ function M.restore_inventory(player,rec,death_wands)
             local id=value(c,"value_string")
             if type(id)=="string" and id~="" then
                 local owner,key=id:match("^([^|]+)|(.+)$")
-                assert(owner and key and (not ctx or owner==ctx.my_id),"foreign stock identity")
-                assert(not identities[id],"duplicate stock identity")
-                assert(not GameHasFlagRun("ew_foxy_item_released_v3_"..key),"released stock identity")
+                check(owner and key and (not ctx or owner==ctx.my_id),"foreign")
+                check(not identities[id],"duplicate")
+                check(not GameHasFlagRun("ew_foxy_item_released_v3_"..key),"released")
                 identities[id]=true
             end
             for _,child in ipairs(EntityGetAllChildren(e) or {}) do collect(child) end
@@ -268,7 +343,7 @@ function M.restore_inventory(player,rec,death_wands)
                     -- A remote representation can be stale OR genuinely held
                     -- by somebody else. Either is ambiguous: refuse and let
                     -- the host retry after it disappears rather than clone.
-                    assert(not identities[value(c,"value_string")],"another live source item exists")
+                    check(not identities[value(c,"value_string")],"duplicate")
                 end
             end
         end
@@ -308,13 +383,15 @@ function M.restore_inventory(player,rec,death_wands)
         end
         return selected
     end)
+    if attempt then attempt.complete=not native_call_inflight end
     if not ok then
         local cleaned=not native_call_inflight
         for _,e in ipairs(clones) do
             if alive(e) then death_wands.safe_destroy(e) end
             if alive(e) then cleaned=false end
         end
-        print("EW death escrow restore failed: "..tostring(active));return false,nil,cleaned
+        print("EW death escrow restore failed: "..reason)
+        return false,nil,cleaned,reason
     end
     return true,active
 end

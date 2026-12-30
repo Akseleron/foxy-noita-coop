@@ -286,6 +286,18 @@ fn start_proxy(bundle: &Bundle, base: &Path, game: &Path, opt: &Options) -> Resu
     Ok(())
 }
 
+// The signed package may reuse an older starter and even an older game.
+fn verified_version(
+    release: Option<&release_manifest::Release>,
+    identity: Option<&release_manifest::Identity>,
+) -> String {
+    match (release, identity) {
+        (Some(r), _) => r.tag(),
+        (None, Some(id)) => id.version.to_string(),
+        (None, None) => env!("CARGO_PKG_VERSION").to_owned(),
+    }
+}
+
 fn run(opt: Options) -> Result<()> {
     let exe = env::current_exe()?;
     let dir = exe.parent().ok_or_else(|| eyre!("Missing launcher path"))?;
@@ -343,25 +355,28 @@ fn run(opt: Options) -> Result<()> {
             "Extract the complete Foxy Noita Co-op ZIP into its own folder",
         ))?
     };
+    let identity = if !opt.verify_only || selection.release.is_none() {
+        release_manifest::Identity::read(&selected.root)?
+    } else {
+        // Verifying a pending upgrade can involve a different starter version.
+        None
+    };
+    if let Some(id) = &identity {
+        ensure!(
+            id.launcher.to_string() == env!("CARGO_PKG_VERSION"),
+            "Launcher component version differs from the signed build"
+        );
+    }
     println!(
         "Verified Foxy Noita Co-op {} ({} mod files)",
-        selection
-            .release
-            .as_ref()
-            .map_or_else(|| env!("CARGO_PKG_VERSION").to_string(), |r| r.tag()),
+        verified_version(selection.release.as_ref(), identity.as_ref()),
         selected.files.len()
     );
-    if !opt.verify_only || selection.release.is_none() {
-        if let Some(identity) = release_manifest::Identity::read(&selected.root)? {
-            ensure!(
-                identity.launcher.to_string() == env!("CARGO_PKG_VERSION"),
-                "Launcher component version differs from the signed build"
-            );
-            println!(
-                "Component versions: launcher v{}, game v{}",
-                identity.launcher, identity.game
-            );
-        }
+    if let Some(id) = identity {
+        println!(
+            "Component versions: launcher v{}, game v{}",
+            id.launcher, id.game
+        );
     }
     if opt.verify_only {
         return Ok(());
@@ -434,6 +449,20 @@ fn main() {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn direct_zip_reports_the_signed_package_instead_of_either_component() {
+        use release_manifest::{Identity, Version};
+        let id = Identity {
+            version: Version([5, 4, 2]),
+            game: Version([5, 4, 1]),
+            launcher: Version([5, 4, 0]),
+            test: true,
+            mod_sha: Some("a".repeat(64)),
+        };
+        assert_eq!(verified_version(None, Some(&id)), "5.4.2");
+        assert_eq!(verified_version(None, None), env!("CARGO_PKG_VERSION"));
+    }
+
     #[test]
     fn ambiguous_arguments_never_install() {
         for args in [

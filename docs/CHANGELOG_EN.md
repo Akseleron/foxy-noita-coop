@@ -1,5 +1,15 @@
 # Release notes
 
+## 5.4.3-test · Returning to play
+
+- The host can see each player's death state and why recovery is blocked. Emergency recovery asks for confirmation and checks the selected player's current form again.
+- Saved hearts can contain different line endings after loading a game. The timed ghost now accepts both formats for its wand records. Corrupt records leave the heart available.
+- A delayed carrier inventory should no longer capture a player after revival. Item recovery still stops when the original items cannot be accounted for.
+- Reconnecting clients check the host reply and position freshness. Congested connections can still delay actions.
+- The new personal dragon reward path still needs an in-game test.
+
+Update the whole party between runs. Keep your previous installation and back up your run.
+
 ## 5.4.2-test · Gold, duplicate delivery and updates
 
 - Gold events can use the existing connection when a damage callback runs during entity synchronisation. This fixes a case where remote players missed drops.

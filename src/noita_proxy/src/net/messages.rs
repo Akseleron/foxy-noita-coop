@@ -249,6 +249,7 @@ impl NetMsg {
             }
         }
         match self {
+            Self::NoitaDisconnected => "game_closed",
             Self::ReleaseOffer { .. } => "release_offer",
             Self::Biome { .. } => "biome",
             Self::SkinAsset { .. } => "skin_asset",

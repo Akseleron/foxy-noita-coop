@@ -30,7 +30,7 @@ local perk_fns = dofile_once("mods/quant.ew/files/core/perk_fns.lua")
 
 local version = ModDoesFileExist("mods/quant.ew/files/version.lua") and dofile_once("mods/quant.ew/files/version.lua")
     or "unknown (dev build)"
-print("Noita EW version: " .. version .. " | Foxy Noita Co-op v5.4.2")
+print("Noita EW version: " .. version .. " | Foxy Noita Co-op v5.4.3")
 
 dofile_once("data/scripts/lib/coroutines.lua")
 
@@ -573,7 +573,10 @@ local function on_world_pre_update_inner()
     claims.park()
     if ctx.recovery_guard_protected ~= false then recovery_guard("network") end
     net.update()
-    if ctx.biome_pending or net.connect_failed then
+    -- The callback may have caught its write error. Let interrupted_update
+    -- renew the same body without briefly restoring input or clearing a tail.
+    if net.connect_failed then return end
+    if ctx.biome_pending then
         recovery_guard("release")
         return
     end
@@ -700,13 +703,15 @@ local function on_world_pre_update_inner()
     wake_up_waiting_threads(1)
 end
 
--- The old game cannot receive a recovery confirmation after a hard rebind.
--- Renew only its existing guest lock, including the frame that threw EOF.
+-- A terminal local bridge cannot be resumed in this window. Never carry
+-- the lock to another character, player record, host or run.
 local function interrupted_update()
-    if not ctx.recovery_guard_active and not ctx.my_player then return end
+    if not ctx.recovery_guard_active and not ctx.my_player then
+        net.detached_body = nil
+        return
+    end
     local detached = net.connect_failed and net.connection_lost and net.detached_body
-        and ctx.my_player and ctx.my_player.entity == net.detached_body and not ctx.biome_pending
-        and not GameHasFlagRun("ending_game_completed") and not GameHasFlagRun("ew_kill_player")
+        and net.admitted_guest_body() == net.detached_body
     util.tpcall(recovery_guard, detached and "detached" or "release")
     if not ctx.recovery_guard_active then net.detached_body = nil end
 end
@@ -722,7 +727,7 @@ function OnWorldPreUpdate() -- This is called every time the game is about to st
         end
         return
     end
-    if not util.tpcall(on_world_pre_update_inner) then
+    if not util.tpcall(on_world_pre_update_inner) or net.connect_failed then
         interrupted_update()
     elseif ctx.recovery_guard_active then
         -- Hooks can switch forms or reopen a native component after the
@@ -778,6 +783,7 @@ function OnWorldPostUpdate() -- This is called every time the game has finished 
         return
     end
     util.tpcall(on_world_post_update_inner)
+    if net.connect_failed then return end
     ctx.events = {}
     net.proxy_send("flush", "")
     ctx.finish()

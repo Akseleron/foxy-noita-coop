@@ -22,7 +22,7 @@ local function refresh_native_snapshot()
     if bypass_cache then return end
     local options = ctx.proxy_opt
     if options and (options.game_mode == "local_health" and options.no_notplayer
-        or GameHasFlagRun("ew_foxy_personal_shops")) then
+        or GameHasFlagRun("ew_foxy_personal_shops") or GameHasFlagRun("ew_foxy_boss_stock_v1")) then
         -- EntityManager::set_bypass_cache clears snapshots even when the flag
         -- stays false. Calling it once here is not enabling slow debug mode.
         ewext.set_bypass_cache(false)

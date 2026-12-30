@@ -22,6 +22,8 @@ local function ready() return ctx.ready and not ctx.run_ended and not net.connec
 local function remote(peer)
     local p=ctx.players and ctx.players[peer]
     if peer==ctx.my_id or not valid_peer(peer) or not p or p.dc or not alive(p.entity)
+        or (ctx.my_player and (p==ctx.my_player or p.entity==ctx.my_player.entity))
+        or (ctx.foxy_await_welcome and ctx.foxy_await_welcome[peer])
         or not EntityHasTag(p.entity,"ew_client") then return end
     return p
 end

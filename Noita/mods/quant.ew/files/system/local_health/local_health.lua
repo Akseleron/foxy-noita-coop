@@ -9,33 +9,88 @@ local revive_rules = dofile_once("mods/quant.ew/files/system/heart_statue/revive
 local death_wallet = dofile_once("mods/quant.ew/files/system/gold_share/death_wallet.lua")
 local timed_ghost = dofile_once("mods/quant.ew/files/system/heart_statue/timeout_ghost.lua")
 local death_wands = dofile_once("mods/quant.ew/files/system/heart_statue/death_wands.lua")
-local ghost_timer, ghost_resume_item
+local ghost_timer, ghost_resume_pending, ghost_last_elapsed
 local ghost_revive_retry=0
 local ghost_elapsed_key="ew_foxy_ghost_elapsed_v1"
 local ghost_elapsed_saved
+-- Budget for observed network stalls, cumulative for this loose heart.
+-- Process downtime has no trustworthy monotonic clock; never add it.
+local grace_key="ew_foxy_heart_grace_used_v1"
+local grace_limit=5*60*60
+local grace_used,blocked_at,last_sample
 local function save_ghost_elapsed(elapsed,force)
-    elapsed=math.max(0,math.min(timed_ghost.timeout,math.floor(elapsed or 0)))
+    elapsed=math.max(0,math.min(timed_ghost.timeout,elapsed or 0))
     if ghost_elapsed_saved==nil then ghost_elapsed_saved=tonumber(GlobalsGetValue(ghost_elapsed_key,"0")) or 0 end
-    if force or math.abs(elapsed-ghost_elapsed_saved)>=60 then
+    -- A save/reload can occur before the next whole second. Write only
+    -- for a progressing local heart; no writes for living players.
+    if force or elapsed~=ghost_elapsed_saved then
         ghost_elapsed_saved=elapsed
         GlobalsSetValue(ghost_elapsed_key,tostring(elapsed))
     end
 end
 
 local function reset_ghost_timer()
-    ghost_timer,ghost_resume_item=nil,nil
+    ghost_timer,ghost_resume_pending,ghost_last_elapsed=nil,nil,nil
     ghost_revive_retry=0
+    if (grace_used or 0)>0 or GlobalsGetValue(grace_key,"0")~="0" then GlobalsSetValue(grace_key,"0") end
+    grace_used,blocked_at,last_sample=0,nil,nil
     save_ghost_elapsed(0,true)
 end
 
--- Resume a saved timer only for the actual saved heart, once. A living
--- rejoin, a new death or a dropped heart must never inherit an old timer.
+-- Entity IDs are transient. A checkpoint belongs to the current death,
+-- not to the native ID that happened to be present when the hook ran.
+-- Keep the last *observed* sample; the next now() may include a long stall.
+local function pause_ghost_timer()
+    if ghost_timer then
+        save_ghost_elapsed(ghost_last_elapsed or 0,true)
+        ghost_timer=nil
+        ghost_resume_pending=true
+    end
+end
+
+local function account_recovery(now,blocked)
+    local last=blocked_at or last_sample or now
+    blocked_at=blocked and now or nil
+    last_sample=now
+    local span=math.max(0,now-last)
+    if span==0 then return end
+    if not grace_used then
+        local used=tonumber(GlobalsGetValue(grace_key,"0")) or 0
+        grace_used=math.max(0,math.min(grace_limit,used))
+    end
+    local free=math.min(span,grace_limit-grace_used)
+    if free>0 then
+        grace_used=grace_used+free
+        GlobalsSetValue(grace_key,tostring(grace_used))
+    end
+    if span>free then
+        local elapsed=tonumber(GlobalsGetValue(ghost_elapsed_key,"0")) or 0
+        save_ghost_elapsed(elapsed+(span-free),false)
+        ghost_resume_pending=true
+    end
+end
+
+local function pause_missing_heart()
+    pause_ghost_timer()
+    if not ghost_resume_pending or ctx.proxy_opt.heart_no_ghost then return end
+    if (not ctx.is_host and ctx.proxy_opt.foxy_recovering) or ctx.recovery_guard_active then
+        account_recovery(timed_ghost.now(),true)
+    else
+        if blocked_at then account_recovery(timed_ghost.now(),false) end
+        last_sample=nil
+    end
+end
+
 local function load_ghost_timer(item)
-    if ctx.proxy_opt.no_notplayer and GameHasFlagRun("ew_flag_notplayer_active")
-        and EntityHasTag(item,"heart_statue") then
-        GameRemoveFlagRun("ew_foxy_timeout_ghost")
-        if not ctx.proxy_opt.heart_no_ghost then
-            ghost_resume_item=item
+    if ctx.proxy_opt.no_notplayer and GameHasFlagRun("ew_flag_notplayer_active") then
+        -- The local spawn callback may precede rebinding the heart. Do not
+        -- discard a checkpoint just because this first entity lacks its tag.
+        local heart=item and item~=0 and EntityGetIsAlive(item) and EntityHasTag(item,"heart_statue")
+        if heart then GameRemoveFlagRun("ew_foxy_timeout_ghost") end
+        if not ctx.proxy_opt.heart_no_ghost and not GameHasFlagRun("ew_foxy_timeout_ghost")
+            and (heart or GlobalsGetValue("ew_local_player_dead","")~="") then
+            ghost_resume_pending=true
+            pause_missing_heart()
             return
         end
     end
@@ -44,8 +99,10 @@ end
 
 local rpc = net.new_rpc_namespace()
 local debug_rpc = net.new_rpc_namespace_with_id("foxy_debug_revive_v1_", true)
-local debug_controller = dofile_once("mods/quant.ew/files/system/local_health/debug_revive.lua").new()
-local debug_death_token, debug_last_body
+local debug_policy = dofile_once("mods/quant.ew/files/system/local_health/debug_revive.lua")
+local debug_controller=debug_policy.new()
+local rescue_panel=dofile_once("mods/quant.ew/files/system/local_health/rescue_panel.lua").new()
+local debug_death_token, debug_last_body, debug_reason
 local emergency_body=dofile_once("mods/quant.ew/files/system/local_health/emergency_body.lua")
 local death_escrow=dofile_once("mods/quant.ew/files/system/local_health/death_escrow.lua")
 local ghost_inventory=dofile_once("mods/quant.ew/files/system/local_health/ghost_inventory.lua")
@@ -57,7 +114,7 @@ end
 local function live_seed() return tostring(StatsGetValue("world_seed") or "") end
 local function local_valid(e) return e and e~=0 and EntityGetIsAlive(e) end
 
-local debug_remote, debug_pending, debug_offer = {}, {}, {}
+local debug_remote, debug_pending = {}, {}
 local function debug_allowed()
     return not ctx.proxy_opt.pvp and not ctx.proxy_opt.perma_death and not ctx.run_ended
         and not GameHasFlagRun("ending_game_completed") and not GameHasFlagRun("ew_kill_player")
@@ -71,14 +128,19 @@ local function debug_is_dead()
 end
 local function debug_episode()
     if not debug_is_dead() then
+        if debug_death_token and local_valid(ctx.my_player and ctx.my_player.entity) then
+            debug_controller:follow(ctx.my_player.entity,GameGetFrameNum())
+        end
         debug_death_token=nil
         debug_last_body=nil
+        debug_reason=nil
         emergency_record=nil
         escrow_recovery=nil
         return ""
     end
     if not debug_death_token then
         local index=(tonumber(GlobalsGetValue("ew_foxy_debug_death_seq","0")) or 0)+1
+        debug_reason=nil
         debug_death_token=(escrow_recovery and "escrow:" or emergency_record and "fallback:" or "")..tostring(index)
         GlobalsSetValue("ew_foxy_debug_death_seq",tostring(index))
     end
@@ -92,38 +154,73 @@ local function debug_episode()
     end
     return debug_death_token
 end
+-- A form is displayed by the host, but computed again by the owner before
+-- executing. A click for a carried heart must not act on its later ghost.
+local function debug_form(token)
+    if not token or token=="" then return debug_reason and "after" or "alive" end
+    if escrow_recovery then return "escrow" end
+    if emergency_record then return "fallback" end
+    local e=ctx.my_player and ctx.my_player.entity
+    if not local_valid(e) then return "missing" end
+    if EntityHasTag(e,"heart_statue") then
+        if revive_rules.awaiting_revival and revive_rules.awaiting_revival(e) then return "returning" end
+        if EntityGetRootEntity(e)~=e or statue_transport.is_carried and statue_transport.is_carried(e) then return "held" end
+        return "heart"
+    end
+    return "ghost"
+end
+
 debug_rpc.opts_reliable()
-function debug_rpc.episode(token,stamp)
+function debug_rpc.episode(token,stamp,form,reason)
     local peer=ctx.rpc_peer_id
     if not ctx.is_host or not peer or peer==ctx.my_id or type(token)~="string" or #token>32 then return end
     if net.rpc_report and token~="" and (type(stamp)~="number" or stamp<1 or stamp%1~=0) then return end
-    debug_offer[peer]=stamp
-    -- A late result for a previous death must not hide a new rescue row.
+    if form~=nil and (type(form)~="string" or #form>16) then return end
+    if reason~=nil and (type(reason)~="string" or #reason>16) then return end
+    if token=="" then
+        form=reason and "after" or "alive"
+        if reason then rescue_panel:notice(peer,reason,debug_controller.now()) end
+    elseif token:sub(1,7)=="escrow:" then form="escrow"
+    elseif token:sub(1,9)=="fallback:" then form="fallback"
+    elseif not form then form=net.rpc_report and "unknown" or "heart" end
+    local previous=debug_remote[peer]
+    if token~="" and previous and previous.token==token and stamp and previous.stamp and stamp<=previous.stamp then return end
     local pending=debug_pending[peer]
     if pending and token~="" and pending.token~=token then debug_pending[peer]=nil end
-    debug_remote[peer]=token
+    debug_remote[peer]={token=token,stamp=stamp,form=form,reason=reason,received=debug_controller.now()}
 end
 debug_rpc.opts_reliable()
 debug_rpc.opts_everywhere()
-function debug_rpc.rescue(target,token,stamp)
-    debug_controller:receive(ctx.rpc_peer_id,ctx.host_id,target,ctx.my_id,token,
-        debug_death_token,debug_allowed() and debug_is_dead(),stamp)
-end
-debug_rpc.opts_reliable()
-debug_rpc.opts_everywhere()
-function debug_rpc.result(token,success,stamp)
-    if ctx.is_host then
-        local peer=ctx.rpc_peer_id
-        if debug_pending[peer] and debug_pending[peer].token==token and debug_pending[peer].stamp==stamp then
-            debug_pending[peer]=nil
-            local player=ctx.players[peer]
-            local ru=GameTextGetTranslatedOrNot("$current_language")=="русский"
-            local label=ru and (success and "Воскрешён: " or "Не удалось воскресить (копия сохранена): ")
-                or (success and "Rescued: " or "Rescue failed (body backup kept): ")
-            GamePrint(label .. tostring(player and player.name or peer))
-            if success then debug_remote[peer]="" end
+function debug_rpc.rescue(target,token,stamp,form)
+    if ctx.rpc_peer_id~=ctx.host_id or not ctx.host_id or ctx.host_id==0 or target~=ctx.my_id then return end
+    if not debug_allowed() then
+        if token and token==debug_death_token and not debug_policy.waiting(ctx,net) then
+            debug_controller:send(net,ctx.host_id,debug_rpc.result,token,false,stamp,"authority")
         end
+        return
     end
+    debug_controller:receive(ctx.rpc_peer_id,ctx.host_id,target,ctx.my_id,token,
+        debug_death_token,debug_is_dead(),stamp,form)
+end
+debug_rpc.opts_reliable()
+debug_rpc.opts_everywhere()
+function debug_rpc.result(token,success,stamp,reason)
+    if not ctx.is_host or type(success)~="boolean" then return end
+    local peer=ctx.rpc_peer_id
+    local pending=debug_pending[peer]
+    if not pending or pending.token~=token or pending.stamp~=stamp
+        or debug_controller.now()>=pending.expires+30 then return end
+    debug_pending[peer]=nil
+    local current=debug_remote[peer]
+    if current and ((current.token~="" and current.token~=token) or current.form=="after") then return end
+    if type(reason)~="string" or #reason>16 then reason="failed" end
+    rescue_panel:notice(peer,success and "ok" or reason,debug_controller.now())
+    local player=ctx.players[peer]
+    local ru=GameTextGetTranslatedOrNot("$current_language")=="русский"
+    local label=ru and (success and "Воскрешён " or "Не удалось вернуть игрока ")
+        or (success and "Rescued " or "Could not restore ")
+    GamePrint(label..tostring(player and player.name or peer))
+    if success then debug_remote[peer]={token="",form="alive"} end
 end
 
 dofile_once("data/scripts/status_effects/status_list.lua")
@@ -454,9 +551,25 @@ local function fake_polymorph_into_entity(entity_path)
         return nil
     end
     local cert
-    if ctx.proxy_opt.no_notplayer then cert=death_escrow.prepare(player_entity,encoded,escrow_scope(),death_wands) end
+    if ctx.proxy_opt.no_notplayer then
+        -- Never produce a new unmarked archive that an older restore path
+        -- could mistake for a legacy save. The real body is still intact.
+        local up=EntityGetFirstComponentIncludingDisabled(player_entity,"ItemPickUpperComponent")
+        if up and up~=0 and EntityHasTag(notplayer,"heart_statue") then
+            cert=death_escrow.prepare(player_entity,encoded,escrow_scope(),death_wands)
+        end
+        if not cert then
+            abort()
+            print("EW death: no inventory proof, retaining original body")
+            return nil
+        end
+    end
     local switched,result=pcall(np.SetPlayerEntity,notplayer)
-    if not switched or result==false then abort();return nil end
+    if not switched or result==false then
+        if cert then death_escrow.clear() end
+        abort()
+        return nil
+    end
 
     EntityAddTag(notplayer, "ew_notplayer")
     EntityAddTag(notplayer, "polymorphed")
@@ -496,23 +609,29 @@ function fake_unpolymorph(hit_x, hit_y, debug_recovery)
     local base64_string = tostring(GlobalsGetValue("ew_local_player_dead", ""))
     if base64_string == "" then
         print("EW revive: serialized player missing; keeping heart")
-        return nil
+        return nil,"archive"
     end
-    local cert,cert_token
+    local cert,cert_token,decoded
     if debug_recovery and debug_recovery.certified then
+        -- Decoding is pure. A corrupt input cannot justify spending the
+        -- only ownership proof before native materialization even starts.
+        local valid_data,data=pcall(base64.decode,base64_string)
+        if not valid_data or type(data)~="string" or #data==0 then return nil,"archive" end
+        decoded=data
         cert,cert_token=death_escrow.consume(escrow_scope(),base64_string)
-        if not cert then return nil end
+        if not cert then return nil,"proof" end
     elseif ctx.proxy_opt.no_notplayer and valid then
         -- Only a certificate bound to this run, archive and verified retirement
         -- of every original item may reconstruct the complete inventory.
         cert=death_escrow.read(escrow_scope(),base64_string)
+        if not cert and death_escrow.required() then return nil,"proof" end
     end
     local ok, player_entity = pcall(function()
-        return util.deserialize_entity(base64.decode(base64_string), x, y)
+        return util.deserialize_entity(decoded or base64.decode(base64_string), x, y)
     end)
     if not ok or not player_entity or player_entity == 0 or not EntityGetIsAlive(player_entity) then
-        print("EW revive: restore failed; keeping heart: " .. tostring(player_entity))
-        return nil
+        print("EW revive: native restore failed; keeping archive")
+        return nil,"native"
     end
     local active_wand,had_backup,transfer
     if not ctx.proxy_opt.no_notplayer then
@@ -520,29 +639,29 @@ function fake_unpolymorph(hit_x, hit_y, debug_recovery)
         transfer=ghost_inventory.begin(notplayer,player_entity,true,death_wands)
         if not transfer then return nil end
     else
-        local restored,cleaned
+        local restored,cleaned,reason
         if cert then
-            restored,active_wand,cleaned=death_escrow.restore_inventory(player_entity,cert,death_wands)
+            restored,active_wand,cleaned,reason=death_escrow.restore_inventory(player_entity,cert,death_wands)
             had_backup=true
         else
             restored,active_wand,had_backup=death_wands.restore(player_entity)
         end
         if not restored then
             death_wands.safe_destroy(player_entity)
-            if cert_token then death_escrow.rollback(cert,cert_token,cleaned and not local_valid(player_entity)) end
-            return nil
+            if cert_token and not death_escrow.defer_rollback(cert,cert_token,player_entity,GameGetFrameNum()) then
+                return nil,"uncertain"
+            end
+            return nil,reason or "invalid"
         end
     end
     if cert_token then
         local ok,cleared=pcall(death_wallet.set,player_entity,0)
         if not ok or not cleared then
             death_wands.safe_destroy(player_entity)
-            local cleaned=not local_valid(player_entity)
-            for _,r in ipairs(cert.items or {}) do
-                if local_valid(r.clone) then cleaned=false end
+            if not death_escrow.defer_rollback(cert,cert_token,player_entity,GameGetFrameNum()) then
+                return nil,"uncertain"
             end
-            death_escrow.rollback(cert,cert_token,cleaned)
-            return nil
+            return nil,"wallet"
         end
     end
     local switched,why = pcall(np.SetPlayerEntity,player_entity)
@@ -552,7 +671,7 @@ function fake_unpolymorph(hit_x, hit_y, debug_recovery)
         -- If native switching throws, ownership may have changed before the
         -- exception; do not reopen this consumed transaction speculatively.
         print("EW revive: player switch failed; keeping heart: " .. tostring(why))
-        return nil
+        return nil,"uncertain"
     end
     death_wallet.set(player_entity,gold)
     if valid then
@@ -624,7 +743,7 @@ local function replace_dead_form(old,new,ghost)
     if not new or new==0 or not EntityGetIsAlive(new) then return false end
     local gold=death_wallet.get(old)
     local switched,why=pcall(np.SetPlayerEntity,new)
-    if not switched then
+    if not switched or why==false then
         timed_ghost.remove_wand(new)
         EntityKill(new)
         print("EW timed ghost: switch failed, keeping heart: "..tostring(why))
@@ -659,9 +778,25 @@ local function update_ghost_timer(player_ent)
         and EntityGetIsAlive(player_ent) and EntityHasTag(player_ent,"heart_statue")
         and not GameHasFlagRun("ending_game_completed")
     if not eligible then
-        if ghost_timer or ghost_resume_item then reset_ghost_timer() end
+        if (ghost_timer or ghost_resume_pending) and not ctx.run_ended and ctx.proxy_opt.no_notplayer
+            and not ctx.proxy_opt.perma_death and not ctx.proxy_opt.pvp
+            and GameHasFlagRun("ew_flag_notplayer_active") and not GameHasFlagRun("ew_foxy_timeout_ghost")
+            and not GameHasFlagRun("ending_game_completed") then
+            pause_missing_heart()
+            return
+        end
+        if ghost_timer or ghost_resume_pending then reset_ghost_timer() end
         return
     end
+    if (not ctx.is_host and ctx.proxy_opt.foxy_recovering) or ctx.recovery_guard_active then
+        pause_ghost_timer()
+        if not ctx.proxy_opt.heart_no_ghost then
+            ghost_resume_pending=true
+            account_recovery(timed_ghost.now(),true)
+        end
+        return false,false,nil,true
+    end
+    if blocked_at then account_recovery(timed_ghost.now(),false) end
     local held=not timed_ghost.is_unheld_heart(player_ent)
     if not held and statue_transport.was_carried_by then
         for peer_id,p in pairs(ctx.players) do
@@ -671,21 +806,31 @@ local function update_ghost_timer(player_ent)
         end
     end
     local pending=revive_rules.awaiting_revival and revive_rules.awaiting_revival(player_ent)
-    if held or pending or ctx.proxy_opt.heart_no_ghost then
-        if ghost_timer or ghost_resume_item then reset_ghost_timer() end
+    if pending and not held and not ctx.proxy_opt.heart_no_ghost then
+        pause_ghost_timer()
+        last_sample=nil
+        return false,true
+    end
+    if held or ctx.proxy_opt.heart_no_ghost then
+        if ghost_timer or ghost_resume_pending then reset_ghost_timer() end
         return held,pending
     end
     -- The serialized body can be large. Check on entry and again before
     -- replacing the heart, rather than copying the entire save every frame.
+    -- New deaths and pickups explicitly reset the timer. An ID replacement
+    -- within one archive must carry forward the same monotonic deadline.
+    if ghost_timer then ghost_timer.item=player_ent end
     if not ghost_timer and GlobalsGetValue("ew_local_player_dead","")=="" then return end
     local now=timed_ghost.now()
-    if ghost_resume_item == player_ent then
+    last_sample=now
+    if ghost_resume_pending then
         ghost_timer=timed_ghost.resume(now,player_ent,GlobalsGetValue(ghost_elapsed_key,"0"))
     end
-    ghost_resume_item=nil
+    ghost_resume_pending=nil
     local due
     ghost_timer,due=timed_ghost.step(ghost_timer,now,player_ent,true,false,false)
     local elapsed=math.max(0,now-ghost_timer.since)
+    ghost_last_elapsed=elapsed
     save_ghost_elapsed(elapsed,false)
     if not due then return false,false,math.ceil((timed_ghost.timeout-elapsed)/60) end
     if GlobalsGetValue("ew_local_player_dead","")=="" then
@@ -698,7 +843,9 @@ local function update_ghost_timer(player_ent)
             and "Сердце осталось без помощи: появился призрак!" or "Uncarried heart became a ghost!")
     elseif ghost_timer then
         -- Keep the statue and retry in 10 seconds if entity creation failed.
-        ghost_timer.since=timed_ghost.now()-timed_ghost.timeout+600
+        ghost_last_elapsed=timed_ghost.timeout-600
+        ghost_timer.since=timed_ghost.now()-ghost_last_elapsed
+        save_ghost_elapsed(ghost_last_elapsed,true)
     end
 end
 
@@ -903,8 +1050,6 @@ end
 local first = true
 
 local rescue_gui=GuiCreate()
-local rescue_open=false
-local rescue_confirm
 local function debug_restore()
     if not debug_allowed() or not debug_is_dead() then return false end
     local old=ctx.my_player.entity
@@ -915,11 +1060,11 @@ local function debug_restore()
         ctx.cap.health.on_poly_death()
         return not GameHasFlagRun("ew_flag_notplayer_active")
     end
-    local ent
+    local ent,reason
     if escrow_recovery then
         if local_valid(old) then return false end
-        ent=fake_unpolymorph(nil,nil,{x=escrow_recovery.x,y=escrow_recovery.y,gold=0,certified=true})
-        if not ent then return false end
+        ent,reason=fake_unpolymorph(nil,nil,{x=escrow_recovery.x,y=escrow_recovery.y,gold=0,certified=true})
+        if not ent then return false,reason end
         escrow_recovery=nil
         if old and old~=0 then revive_rules.disarm(old) end
     elseif emergency_record then
@@ -934,11 +1079,13 @@ local function debug_restore()
         death_escrow.clear()
         if old and old~=0 then statue_transport.forget(old); revive_rules.disarm(old) end
     else
-        if not debug_last_body or not local_valid(old) then return false end
-        -- Cancel any outstanding normal reservation without spending its source.
-        if old and old~=0 then revive_rules.disarm(old) end
-        ent=fake_unpolymorph(nil,nil,debug_last_body)
-        if not ent then return false end
+        if not local_valid(old) then return false,"missing" end
+        if not debug_last_body then return false,"wallet" end
+        ent,reason=fake_unpolymorph(nil,nil,debug_last_body)
+        if not ent then return false,reason end
+        -- Leave an ordinary in-flight attempt intact on a failed rescue.
+        -- After the owner has switched successfully, release its reservation.
+        revive_rules.disarm(old)
     end
     GameRemoveFlagRun("ew_flag_notplayer_active")
     GameRemoveFlagRun("ew_flag_heart_picked_up")
@@ -958,83 +1105,90 @@ local function debug_restore()
     util.tpcall(polymorph.switch_entity,ent)
     util.tpcall(remove_stuff,ent)
     util.tpcall(spectate.disable_throwing,false,ent)
+    if spectate.reset_camera then util.tpcall(spectate.reset_camera) end
     util.tpcall(rpc.revive_message)
     -- Debug recovery is not a gameplay revival: no heart/plus or HP penalty.
     return true
 end
 local function debug_tick()
     local token=debug_episode()
-    debug_controller:announce(ctx,net,debug_rpc.episode,token,GameGetFrameNum())
-    local completed,success,stamp=debug_controller:run(token,debug_allowed() and debug_is_dead(),debug_restore,ctx,net)
+    if debug_controller.watch then
+        local issue=debug_controller:postcheck(ctx,net,GameGetFrameNum(),token~="")
+        if token=="" then
+            debug_reason=issue
+            if issue and ctx.is_host and debug_controller.local_issue~=issue then
+                rescue_panel:notice(ctx.my_id,issue,debug_controller.now())
+            end
+        end
+        debug_controller.local_issue=issue
+    end
+    local form=debug_form(token)
+    debug_controller:announce(ctx,net,debug_rpc.episode,token,GameGetFrameNum(),form,debug_reason)
+    local completed,success,stamp,reason=debug_controller:run(token,debug_allowed() and debug_is_dead(),
+        debug_restore,ctx,net,net.rpc_report and form or nil)
     if completed then
         if success then
             debug_episode()
-            debug_controller:announce(ctx,net,debug_rpc.episode,"",GameGetFrameNum())
+            debug_controller:announce(ctx,net,debug_rpc.episode,"",GameGetFrameNum(),"alive")
+        elseif completed==token and reason~="expired" and reason~="changed" then
+            debug_reason=reason
         end
-        debug_controller:send(net,ctx.host_id,debug_rpc.result,completed,success,stamp)
+        debug_controller:send(net,ctx.host_id,debug_rpc.result,completed,success,stamp,reason)
+    end
+end
+local function send_rescue(row)
+    local peer=row.peer
+    local stamp=row.stamp
+    debug_pending[peer]={token=row.token,stamp=stamp,expires=debug_controller.now()+12}
+    if not debug_controller:send(net,peer,debug_rpc.rescue,peer,row.token,stamp,net.rpc_report and row.form or nil) then
+        debug_pending[peer]=nil
+        rescue_panel:notice(peer,"recovering",debug_controller.now())
     end
 end
 function module.on_world_update_post()
-    if not ctx.is_host or not debug_allowed() or not ctx.my_player or ctx.is_inventory_open then return end
+    if not ctx.is_host or not debug_allowed() or not ctx.my_player or ctx.is_inventory_open or ctx.is_texting then
+        rescue_panel:cancel()
+        return
+    end
+    rescue_panel:begin(rescue_gui,ctx)
+    if not rescue_panel.open and not next(debug_pending) then return end
+    local now=debug_controller.now()
     local rows={}
-    local now=GameGetFrameNum()
+    local waiting=debug_policy.waiting(ctx,net)
     for peer,player in pairs(ctx.players) do
-        local token=peer==ctx.my_id and debug_death_token or debug_remote[peer]
-        if token and token~="" and not player.dc then rows[#rows+1]={peer=peer,token=token,name=player.name or peer} end
         local pending=debug_pending[peer]
-        if pending and (now>pending.until_frame or debug_controller.now()>pending.expires) then
-            debug_pending[peer]=nil
-            local ru=GameTextGetTranslatedOrNot("$current_language")=="русский"
-            GamePrint((ru and "Нет подтверждения воскрешения: " or "Rescue not confirmed: ")..tostring(player.name or peer))
+        if pending and now>=pending.expires then
+            -- Enable a new confirmation without losing a late authenticated
+            -- response. A new request replaces this record immediately.
+            if not pending.timed_out then
+                pending.timed_out=true
+                rescue_panel:notice(peer,"timeout",now)
+            end
+            if now>=pending.expires+30 then debug_pending[peer]=nil end
+            pending=nil
+        end
+        if rescue_panel.open then
+            local rec=debug_remote[peer]
+            if peer==ctx.my_id then
+                rec={token=debug_death_token or "",form=debug_form(debug_death_token),reason=debug_reason}
+            end
+            local row={peer=peer,name=player.name or peer,pending=pending,token=rec and rec.token or "",
+                form=rec and rec.form or "unknown",stamp=rec and rec.stamp,reason=rec and rec.reason}
+            if player.dc then row.form="offline"
+            elseif waiting then row.reason="recovering"
+            elseif rec and rec.received and rec.token~="" and (now<rec.received or now-rec.received>9) then
+                row.reason="recovering"
+            end
+            rows[#rows+1]=row
         end
     end
-    if #rows==0 then rescue_open=false; rescue_confirm=nil; return end
-    table.sort(rows,function(a,b) return tostring(a.peer)<tostring(b.peer) end)
-    GuiStartFrame(rescue_gui)
-    local w,h=GuiGetScreenDimensions(rescue_gui)
-    local ru=GameTextGetTranslatedOrNot("$current_language")=="русский"
-    local title=ru and "Воскрешение (отладка)" or "Revive (debug)"
-    local click=ctx.hud and ctx.hud.button or GuiButton
-    if click(rescue_gui,879100,8,h-43,title) then
-        rescue_open=not rescue_open; rescue_confirm=nil
+    if rescue_panel.open then
+        table.sort(rows,function(a,b)
+            if (a.token=="")~=(b.token=="") then return b.token=="" end
+            return tostring(a.peer)<tostring(b.peer)
+        end)
     end
-    if not rescue_open then return end
-    local y=h-51-math.min(#rows,12)*12
-    local count=0
-    for _,row in ipairs(rows) do
-        count=count+1
-        -- Twelve visible rows per page are enough for ordinary EW lobby sizes;
-        -- use additional columns for larger groups.
-        local x=8+math.floor((count-1)/12)*125
-        local ry=y+((count-1)%12)*12
-        if debug_pending[row.peer] then
-            GuiText(rescue_gui,x,ry,tostring(row.name)..(ru and ": ожидание" or ": waiting"))
-        else
-            local confirm=rescue_confirm and rescue_confirm.peer==row.peer and rescue_confirm.token==row.token
-            local rollback=row.token:sub(1,9)=="fallback:"
-            local label
-            if rollback then
-                label=(confirm and (ru and "Подтвердить БЕЗ вещей/золота: " or "Confirm NO items/gold: ")
-                    or (ru and "Авар. тело без вещей/золота: " or "Emergency body, no items/gold: "))..tostring(row.name)
-            elseif row.token:sub(1,7)=="escrow:" then
-                label=(confirm and (ru and "Подтвердить БЕЗ золота: " or "Confirm NO gold: ")
-                    or (ru and "Подтверждённый архив вещей, без золота: " or "Certified inventory, no gold: "))..tostring(row.name)
-            else
-                label=(confirm and (ru and "Подтвердить: " or "Confirm: ") or (ru and "Вернуть: " or "Rescue: "))..tostring(row.name)
-            end
-            if click(rescue_gui,879100+count,x,ry,label) then
-                if confirm then
-                    local stamp=debug_offer[row.peer]
-                    debug_pending[row.peer]={token=row.token,stamp=stamp,until_frame=now+720,expires=debug_controller.now()+12}
-                    rescue_confirm=nil
-                    if not debug_controller:send(net,row.peer,debug_rpc.rescue,row.peer,row.token,stamp) then
-                        debug_pending[row.peer]=nil
-                        GamePrint(ru and "Воскрешение не отправлено. Проверьте связь." or "Rescue not sent. Check connection.")
-                    end
-                else rescue_confirm={peer=row.peer,token=row.token} end
-            end
-        end
-    end
+    rescue_panel:draw(rescue_gui,ctx,rows,now,send_rescue)
 end
 
 local gui = GuiCreate()
@@ -1044,12 +1198,17 @@ local wait_f = 0
 local last_hp, last_max_hp, status_owner
 local refresh_status, reset_status = dofile_once("mods/quant.ew/files/core/state_refresh.lua").new(17)
 function module.on_peer_leave(peer)
-    debug_remote[peer],debug_pending[peer],debug_offer[peer]=nil,nil,nil
+    debug_remote[peer],debug_pending[peer]=nil,nil
+    rescue_panel:cancel(peer)
     if peer==ctx.host_id then debug_controller:leave() end
 end
 
 function module.on_peer_welcome(peer)
-    if peer==ctx.host_id then debug_controller:forget() end
+    if peer==ctx.host_id then debug_controller:leave() end
+    if ctx.is_host and peer~=ctx.my_id then
+        debug_remote[peer],debug_pending[peer]=nil,nil
+        rescue_panel:cancel(peer)
+    end
     reset_status()
     status_owner=nil
 end
@@ -1076,6 +1235,11 @@ function module.on_world_update()
         util.tpcall(death_escrow.verify_retirement,now,escrow_scope(),GameHasFlagRun("ew_flag_notplayer_active"))
     end
     local current=ctx.my_player and ctx.my_player.entity
+    if death_escrow.rollback_pending and death_escrow.rollback_pending() then
+        local reopened=death_escrow.verify_rollback(now,escrow_scope(),GameHasFlagRun("ew_flag_notplayer_active"),current)
+        if not reopened then debug_reason="uncertain" end
+        debug_controller:forget()
+    end
     if debug_allowed() and ctx.proxy_opt.no_notplayer then
         if local_valid(current) then
             missing_since=nil
@@ -1114,7 +1278,10 @@ function module.on_world_update()
     end
     debug_tick()
     if not ctx.my_player or not ctx.my_player.entity or ctx.my_player.entity==0
-        or not EntityGetIsAlive(ctx.my_player.entity) then return end
+        or not EntityGetIsAlive(ctx.my_player.entity) then
+        pause_missing_heart()
+        return
+    end
     local notplayer_active = GameHasFlagRun("ew_flag_notplayer_active")
     local player_ent = ctx.my_player.entity
     local hp, max_hp = util.get_ent_health(player_ent)
@@ -1139,8 +1306,8 @@ function module.on_world_update()
 
     if ctx.proxy_opt.no_notplayer and notplayer_active and EntityHasTag(player_ent,"heart_statue") then
         revive_rules.tick(player_ent, function(hit_x,hit_y)
-            local ent_rev = fake_unpolymorph(hit_x,hit_y)
-            if not ent_rev then return false end
+            local ent_rev,reason = fake_unpolymorph(hit_x,hit_y)
+            if not ent_rev then debug_reason=reason; return false end
             GameRemoveFlagRun("ew_flag_notplayer_active")
             GameRemoveFlagRun("ew_flag_heart_picked_up")
             reset_ghost_timer()
@@ -1154,7 +1321,7 @@ function module.on_world_update()
             return true
         end)
     end
-    local heart_held,heart_pending,heart_seconds=update_ghost_timer(player_ent)
+    local heart_held,heart_pending,heart_seconds,heart_paused=update_ghost_timer(player_ent)
     player_ent=ctx.my_player.entity
     revive_rules.draw_spots()
 
@@ -1187,7 +1354,9 @@ function module.on_world_update()
         local w, h = GuiGetScreenDimensions(gui)
         local note
         local ru=GameTextGetTranslatedOrNot("$current_language")=="русский"
-        if heart_held then
+        if heart_paused then
+            note=ru and "Восстановление связи. Превращение отложено." or "Reconnecting. Transformation deferred."
+        elseif heart_held then
             note=ru and "Пока тебя несут, направляй щит курсором." or "While carried, aim the shield with your cursor."
         elseif heart_pending then
             note=ru and "Ожидаем подтверждение возрождения." or "Waiting for revival confirmation."
@@ -1350,8 +1519,9 @@ ctx.cap.health = {
             remove_homing(true)
             -- Timed ghosts use non-loot copies of the original death wands.
             -- Restore that original serialized body without writing copies into it.
-            local player_entity = fake_unpolymorph()
+            local player_entity,reason = fake_unpolymorph()
             if not player_entity then
+                debug_reason=reason
                 ghost_revive_retry=GameGetFrameNum()+60
                 return
             end

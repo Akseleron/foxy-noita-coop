@@ -386,3 +386,173 @@ fn roster_distinguishes_same_named_participants_and_long_steam_ids() {
         );
     }
 }
+
+mod lobby_controls {
+    use super::*;
+
+    struct Lobby {
+        ctx: Context,
+        page: ConnectedMenu,
+        prompt: LeaveLobby,
+        exits: usize,
+        host: bool,
+        width: f32,
+    }
+
+    impl Lobby {
+        fn new(width: f32, host: bool) -> Self {
+            let ctx = Context::default();
+            App::set_fonts(&ctx);
+            Self {
+                ctx,
+                page: ConnectedMenu::Normal,
+                prompt: LeaveLobby::default(),
+                exits: 0,
+                host,
+                width,
+            }
+        }
+
+        fn render(&mut self, events: Vec<Event>) -> FullOutput {
+            let screen = Rect::from_min_size(Pos2::ZERO, vec2(self.width, 520.0));
+            self.ctx.run(
+                RawInput {
+                    screen_rect: Some(screen),
+                    events,
+                    ..Default::default()
+                },
+                |ctx| {
+                    egui::SidePanel::left("players")
+                        .resizable(false)
+                        .exact_width(230.0)
+                        .show(ctx, |ui| {
+                            if self.prompt != LeaveLobby::Closed {
+                                ui.disable();
+                            }
+                            self.prompt.footer(ui);
+                        });
+                    egui::CentralPanel::default().show(ctx, |ui| {
+                        if self.prompt != LeaveLobby::Closed {
+                            ui.disable();
+                        }
+                        let available = ui.available_width();
+                        lobby_tabs(ui, &mut self.page, tr("fox-updates"), true, true);
+                        assert!(ui.min_rect().width() <= available + 1.0);
+                    });
+                    if self.prompt.confirmed(ctx, self.host, true, false) {
+                        self.exits += 1;
+                    }
+                },
+            )
+        }
+
+        fn position(&mut self, key: &str) -> Pos2 {
+            self.render(Vec::new());
+            let output = self.render(Vec::new());
+            let label = tr(key);
+            assert_ne!(label, key);
+            let rect = output
+                .shapes
+                .iter()
+                .find_map(|shape| match &shape.shape {
+                    Shape::Text(t) if t.galley.text() == label => Some(t.visual_bounding_rect()),
+                    _ => None,
+                })
+                .unwrap_or_else(|| panic!("missing lobby label {label}"));
+            assert!(rect.left() >= 0.0 && rect.right() <= self.width && rect.bottom() <= 520.0);
+            rect.center()
+        }
+
+        fn click(&mut self, pos: Pos2) {
+            for pressed in [true, false] {
+                self.render(vec![
+                    Event::PointerMoved(pos),
+                    Event::PointerButton {
+                        pos,
+                        button: egui::PointerButton::Primary,
+                        pressed,
+                        modifiers: Default::default(),
+                    },
+                ]);
+            }
+        }
+
+        fn key(&mut self, key: Key) {
+            for pressed in [true, false] {
+                self.render(vec![Event::Key {
+                    key,
+                    physical_key: None,
+                    pressed,
+                    repeat: false,
+                    modifiers: Default::default(),
+                }]);
+            }
+        }
+
+        fn open(&mut self) {
+            let exit = self.position("ew-back-out");
+            assert!(exit.x < 230.0 && exit.y > 450.0);
+            self.click(exit);
+            assert!(self.prompt == LeaveLobby::Open);
+            assert_eq!(self.exits, 0);
+            self.position(if self.host {
+                "ew-leave-host"
+            } else {
+                "ew-leave-guest"
+            });
+            self.position("ew-leave-running");
+        }
+    }
+
+    #[test]
+    fn updates_are_safe_and_backdrop_cannot_activate_a_tab() {
+        for width in [560.0, 800.0, 1200.0] {
+            let mut lobby = Lobby::new(width, false);
+            let updates = lobby.position("fox-updates");
+            assert!(updates.x > 230.0 && updates.y < 200.0);
+            lobby.click(updates);
+            assert!(lobby.page == ConnectedMenu::Updates);
+            assert!(lobby.prompt == LeaveLobby::Closed);
+            let other = lobby.position("ew-tab-lobby");
+            lobby.open();
+            lobby.click(other);
+            assert!(lobby.prompt == LeaveLobby::Closed);
+            assert!(lobby.page == ConnectedMenu::Updates);
+            assert_eq!(lobby.exits, 0);
+        }
+    }
+
+    #[test]
+    fn enter_escape_and_stay_cancel_and_only_confirm_leaves_once() {
+        for host in [false, true] {
+            let mut lobby = Lobby::new(800.0, host);
+            for key in [Key::Enter, Key::Escape] {
+                lobby.open();
+                lobby.key(key);
+                assert!(lobby.prompt == LeaveLobby::Closed);
+                assert_eq!(lobby.exits, 0);
+            }
+            lobby.open();
+            let stay = lobby.position("ew-leave-stay");
+            lobby.click(stay);
+            assert!(lobby.prompt == LeaveLobby::Closed);
+            assert_eq!(lobby.exits, 0);
+            lobby.open();
+            let confirm = lobby.position("ew-leave-confirm");
+            lobby.click(confirm);
+            lobby.render(Vec::new());
+            assert!(lobby.prompt == LeaveLobby::Closed);
+            assert_eq!(lobby.exits, 1);
+        }
+    }
+
+    #[test]
+    fn opening_click_and_cancel_plus_confirm_cannot_exit() {
+        let mut prompt = LeaveLobby::Opening;
+        assert!(!prompt.decide(false, true));
+        assert!(prompt == LeaveLobby::Open);
+        assert!(!prompt.decide(true, true));
+        assert!(prompt == LeaveLobby::Closed);
+        assert!(!prompt.decide(false, true));
+    }
+}

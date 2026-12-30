@@ -289,6 +289,10 @@ local function get_item(itemInfo, inv, player, local_ent, on_created)
     --local x, y = EntityGetTransform(player)
     local item_entity
     local item
+    -- get_item_data only encodes a carried peer in a quick slot. A
+    -- mixed record must never take the wand/egg placement or cleanup path.
+    if itemInfo.peer_id ~= nil and (itemInfo.is_wand or itemInfo.egg ~= nil
+        or EntityGetName(inv) ~= "inventory_quick") then return nil, true end
     if itemInfo.egg ~= nil then
         for _, ent in ipairs(EntityGetWithTag("egg_item")) do
             local var = EntityGetFirstComponentIncludingDisabled(ent, "VariableStorageComponent", "ew_egg")
@@ -301,11 +305,17 @@ local function get_item(itemInfo, inv, player, local_ent, on_created)
         -- The inventory may be stale: if that player has since revived, their entity is a real
         -- player again and must not be picked up (it'd be hidden in our inventory, then killed
         -- on the next sync, since set_item_data only spares polymorphed_player items).
+        -- The ordinary and timed AI bodies also have polymorphed_player.
+        -- Resolve the *current* form before reparenting or hiding anything.
+        -- A real carried heart has a disabled ItemComponent while in hand.
         local carried = ctx.players[itemInfo.peer_id]
-        if carried ~= nil and carried.entity and EntityGetIsAlive(carried.entity)
-            and EntityHasTag(carried.entity, "polymorphed_player")
-            and not statue_transport.blocked(carried.entity, (player_fns.get_player_data_by_local_entity_id(player) or {}).peer_id) then
-            item = carried.entity
+        local e = carried and carried.entity
+        if e and e ~= 0 and e ~= player and EntityGetIsAlive(e)
+            and EntityHasTag(e, "polymorphed_player")
+            and (not EntityHasTag(e, "ew_notplayer") or EntityHasTag(e, "heart_statue"))
+            and not statue_transport.blocked(e, (player_fns.get_player_data_by_local_entity_id(player) or {}).peer_id) then
+            local component = EntityGetFirstComponentIncludingDisabled(e, "ItemComponent")
+            if component and component ~= 0 then item = e end
         end
     else
         item = inventory_helper.deserialize_single_item(itemInfo.data, local_ent, on_created)

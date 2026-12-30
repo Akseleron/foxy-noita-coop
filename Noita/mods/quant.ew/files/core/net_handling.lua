@@ -137,11 +137,39 @@ function net_handling.proxy.proxy_opt_bool(_, key, value)
     ctx.proxy_opt[key] = value == "true"
 end
 
+-- Only the buttons applied by player_fns.deserialize_inputs. A final
+-- down edge can be queued for the next frame even after down is cleared.
+local remote_buttons = {
+    "Kick", "Fire", "Fire2", "Action", "Left", "Right", "Up", "Down",
+    "Jump", "Fly", "LeftClick", "RightClick",
+}
+local function clear_remote_input(entity)
+    local c = EntityGetFirstComponentIncludingDisabled(entity, "ControlsComponent")
+    if not c or c == 0 then return end
+    local frame = GameGetFrameNum()
+    for _, name in ipairs(remote_buttons) do
+        ComponentSetValue2(c, "mButtonDown"..name, false)
+        local field = "mButtonFrame"..name
+        local edge = ComponentGetValue2(c, field)
+        if type(edge) == "number" and edge >= frame then ComponentSetValue2(c, field, frame - 2) end
+    end
+end
+
 function net_handling.proxy.dc(_, peer_id)
     if not peer_id or peer_id == ctx.my_id then return end
+    -- Only arm while mod messages are being dispatched. OnPlayerSpawned
+    -- sends an ordered welcome; plain transport suspension never sends dc.
+    if ctx.ready and not ctx.run_ended then
+        ctx.foxy_await_welcome = ctx.foxy_await_welcome or {}
+        ctx.foxy_await_welcome[peer_id] = true
+    end
     if ctx.foxy_skin_reset then ctx.foxy_skin_reset(peer_id) end
     local player = ctx.players[peer_id]
-    if not player or not player.entity or player.entity==0 or not EntityGetIsAlive(player.entity) then return end
+    if not player or player == ctx.my_player
+        or (ctx.my_player and player.entity == ctx.my_player.entity) then return end
+    player.controls = nil
+    if not player.entity or player.entity==0 or not EntityGetIsAlive(player.entity) then return end
+    clear_remote_input(player.entity)
     statue_transport.drop_carried(player.entity,peer_id)
     -- A dead peer still needs the disconnect flag, so its previous shields
     -- and heart marker cannot remain active. Dead representations have no
@@ -172,9 +200,17 @@ end
 function net_handling.proxy.leave(_, peer_id)
     if not peer_id or peer_id == ctx.my_id then return end
     if ctx.pending_labels then ctx.pending_labels[peer_id] = nil end
+    if ctx.foxy_await_welcome then ctx.foxy_await_welcome[peer_id] = nil end
     ctx.hook.on_peer_leave(peer_id)
     if ctx.foxy_skin_reset then ctx.foxy_skin_reset(peer_id) end
     local player = ctx.players[peer_id]
+    -- During a remap the retired slot can alias the current local body.
+    -- Retire that key only. Never drop a carried heart or kill the owner.
+    if player and ctx.my_player and (player == ctx.my_player or
+        (player.entity and player.entity ~= 0 and player.entity == ctx.my_player.entity)) then
+        ctx.players[peer_id] = nil
+        return
+    end
     if player ~= nil then
         GamePrint("Player " .. player.name .. " left")
         local entity = player.entity
@@ -234,9 +270,13 @@ end
 function net_handling.mod.fire(peer_id, fire_data)
     if type(fire_data) ~= "table" or type(fire_data[1]) ~= "table"
         or not player_fns.valid_cast(fire_data[2]) or peer_id == ctx.my_id then return end
+    -- Lookup may spawn a replica. A closed game has no authority to cast.
+    -- A valid welcome permits an ordered cast before the next motion packet.
+    if ctx.foxy_await_welcome and ctx.foxy_await_welcome[peer_id] then return end
     local player_data = player_fns.peer_get_player_data(peer_id)
     local entity = player_data and player_data.entity
     if not entity or entity == 0 or not EntityGetIsAlive(entity) then return end
+    if ctx.my_player and (player_data == ctx.my_player or entity == ctx.my_player.entity) then return end
     local controls = EntityGetFirstComponentIncludingDisabled(entity, "ControlsComponent")
     if not controls or controls == 0 then return end
     local message = fire_data[2]
@@ -291,6 +331,7 @@ function net_handling.mod.fire(peer_id, fire_data)
 end
 
 function net_handling.mod.welcome(peer_id, _)
+    if ctx.foxy_await_welcome and peer_id then ctx.foxy_await_welcome[peer_id] = nil end
     ctx.events.new_player_just_connected = true
     if not ctx.run_ended then
         ctx.hook.on_peer_welcome(peer_id)

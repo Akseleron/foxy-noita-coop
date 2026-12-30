@@ -40,11 +40,14 @@ impl Cursor {
         Ok(())
     }
 
-    pub(super) fn accepts(&self, local: u16, header: Header, msg: &NetMsg) -> bool {
+    // The ordered marker carries the first live sequence of this map.
+    // Filter older datagrams before they can touch liveness or replay state.
+    pub(super) fn predates_map(&self, header: Header) -> bool {
+        header.kind == Kind::Realtime && header.sequence < self.first_live
+    }
+
+    pub(super) fn accepts(&self, local: u16, msg: &NetMsg) -> bool {
         if matches!(msg, NetMsg::Biome { .. }) {
-            return false;
-        }
-        if header.kind == Kind::Realtime && header.sequence < self.first_live {
             return false;
         }
         local == self.received || !msg.refers_to_biome()
