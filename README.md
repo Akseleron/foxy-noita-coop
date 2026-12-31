@@ -4,14 +4,14 @@
 
 An independent co-op fork for Noita. Explore the same world, keep your own equipment and play with friends over Steam or a direct connection. Foxy focuses on recovery after disconnections and on keeping the game playable over a slow uplink.
 
-**[v5.4.3-test](https://github.com/Akseleron/foxy-noita-coop/releases/tag/v5.4.3-test) is a prerelease.** Everyone should change versions between runs. Keep your previous folder until your group has tested the new one.
+**[v5.4.4-test](https://github.com/Akseleron/foxy-noita-coop/releases/tag/v5.4.4-test) is a prerelease.** Everyone should change versions between runs. Keep your previous folder until your group has tested the new one.
 
 ## Get started
 
 | Platform | Download | Start |
 | --- | --- | --- |
-| Windows x64 | [Windows ZIP](https://github.com/Akseleron/foxy-noita-coop/releases/download/v5.4.3-test/Windows-Foxy-Noita-Coop-5.4.3-test.zip) | `START-WINDOWS.exe` |
-| Linux x86-64 with Steam and Proton | [Linux ZIP](https://github.com/Akseleron/foxy-noita-coop/releases/download/v5.4.3-test/Linux-Foxy-Noita-Coop-5.4.3-test.zip) | `START-LINUX.sh` |
+| Windows x64 | [Windows ZIP](https://github.com/Akseleron/foxy-noita-coop/releases/download/v5.4.4-test/Windows-Foxy-Noita-Coop-5.4.4-test.zip) | `START-WINDOWS.exe` |
+| Linux x86-64 with Steam and Proton | [Linux ZIP](https://github.com/Akseleron/foxy-noita-coop/releases/download/v5.4.4-test/Linux-Foxy-Noita-Coop-5.4.4-test.zip) | `START-LINUX.sh` |
 
 1. Close Noita and your old proxy. Extract the appropriate ZIP into its own folder outside the game.
 2. **First launch also requires local runtime files.** Use a compatible previous Foxy bundle or the [pinned EW source](https://github.com/IntQuant/noita_entangled_worlds/tree/eca9772708d3986f044be5640dc1d6adef4fa8cb) as described in the [installation guide](docs/INSTALL_EN.md). Foxy verifies the files before importing them. You need your own copy of Noita.

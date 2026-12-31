@@ -145,6 +145,23 @@ impl SaveStateEntry for RunSequence {
     const FILENAME: &'static str = "run_sequence_v1";
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum EndSource {
+    HostButton,
+    LocalGame(u64, u16, u16),
+}
+
+fn game_over_request(mut fields: std::str::SplitAsciiWhitespace<'_>) -> Option<EndSource> {
+    if fields.next()? != "2" {
+        return None;
+    }
+    let seed = fields.next()?.parse::<u64>().ok()?;
+    let run = fields.next()?.parse::<u16>().ok()?;
+    let generation = fields.next()?.parse::<u16>().ok()?;
+    (valid_world_seed(seed) && fields.next().is_none())
+        .then_some(EndSource::LocalGame(seed, run, generation))
+}
+
 /// Choose what to advertise before Noita reports its genuinely loaded seed.
 pub(crate) fn prepare_host_run_seed(settings: &mut GameSettings, save: &SaveState) {
     let (saved, sequence) = save.seed_info();
@@ -797,8 +814,7 @@ impl NetManager {
                 kind = None
             }
             if self.end_run.swap(false, Ordering::Relaxed) && self.is_host() && !state.run_transition {
-                state.try_ms_write(&ws_encode_proxy("end_run", self.peer.my_id().to_string()));
-                self.end_run(&mut state);
+                self.end_run(&mut state, EndSource::HostButton);
             }
             self.local_connected
                 .store(state.ms.is_some(), Ordering::Relaxed);
@@ -1816,8 +1832,11 @@ impl NetManager {
             }
             Some("game_over") => {
                 if self.is_host() && !state.run_transition {
-                    info!("Game over, resending game settings");
-                    self.end_run(state)
+                    if let Some(source) = game_over_request(msg) {
+                        self.end_run(state, source);
+                    } else {
+                        warn!("Rejected unscoped or malformed game over");
+                    }
                 }
             }
             Some("cam_pos") => {
@@ -2018,17 +2037,50 @@ impl NetManager {
         }
     }
 
-    fn end_run(&self, state: &mut NetInnerState) {
-        self.reset_voice(state);
-        if state.run_transition {
+    fn end_run(&self, state: &mut NetInnerState, source: EndSource) {
+        if !self.is_host() || state.run_transition {
             return;
         }
+        let save = &self.init_settings.save_state;
+        let result = match source {
+            EndSource::HostButton => save.reset(),
+            EndSource::LocalGame(seed, run, generation) => {
+                let attached = {
+                    let settings = self.settings.lock().unwrap();
+                    (settings.seed, settings.world_num)
+                };
+                if state.ms.is_none() || state.seed_reload || state.awaiting_host_offer
+                    || state.connected_run != Some((seed, run)) || attached != (seed, run)
+                    || self.session.lock().unwrap().generation() != generation
+                {
+                    warn!("Ignoring game over from another world or during attachment");
+                    return;
+                }
+                save.first_capture_needed(seed, run, generation).and_then(|needed| {
+                    if needed {
+                        // A first run may only have a Seed on disk. Use the
+                        // normal disconnect path for complete owner frames.
+                        state.world.capture_active(None);
+                        if !state.world.chunk_storage.is_empty() {
+                            state.persist_group()?;
+                        }
+                    }
+                    save.end_attached(seed, run, generation)
+                })
+            }
+        };
+        if let Err(error) = result {
+            save.report(Err(error));
+            return;
+        }
+        if source == EndSource::HostButton {
+            state.try_ms_write(&ws_encode_proxy("end_run", self.peer.my_id().to_string()));
+        }
+        self.reset_voice(state);
         state.run_transition = state.ms.is_some();
         state.offered_generation = 0;
         self.session.lock().unwrap().new_run(Instant::now());
         self.retire_local_run();
-        let save = &self.init_settings.save_state;
-        save.report(save.reset());
         {
             let mut settings = self.pending_settings.lock().unwrap();
             settings.seed = if settings.use_constant_seed {
@@ -2181,6 +2233,19 @@ mod seed_guard_tests {
         GameSettings, RunInfo, RunSequence, SaveState, WorldOffer::*, normalize_fixed_seed,
         prepare_host_run_seed, random_world_seed, valid_world_seed, world_offer,
     };
+
+    #[test]
+    fn local_end_is_scoped_and_unversioned_messages_do_not_advance_the_world() {
+        use super::{game_over_request, EndSource};
+        for msg in ["", "1", "2 1234", "2 1234 3", "2 0 3 0", "2 1234 65536 2",
+                    "2 1234 3 -1", "2 1234 3 0 extra"] {
+            assert!(game_over_request(msg.split_ascii_whitespace()).is_none());
+        }
+        assert_eq!(
+            game_over_request("2 4294967295 13 2".split_ascii_whitespace()),
+            Some(EndSource::LocalGame(4294967295, 13, 2)),
+        );
+    }
 
     #[test]
     fn random_and_fixed_seeds_fit_noita_and_lua_without_loss() {

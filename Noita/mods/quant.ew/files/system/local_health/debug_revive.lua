@@ -124,27 +124,35 @@ function M.new(read_time)
         self:forget()
         self.offers,self.queued={},nil
     end
-    function state:announce(ctx,net,fn,episode,now,form,reason)
+    function state:announce(ctx,net,fn,episode,now,form,reason,scope)
         if ctx.is_host or ctx.host_id==ctx.my_id or waiting(ctx,net) then
             self:forget()
             return false
         end
         if self.host==ctx.host_id and self.sent==episode and self.at and now>=self.at
             and self.form==form and self.reason==reason
-            and (episode=="" or (now-self.at<120 and self.now()-self.time<2)) then return false end
+            and ((episode=="" and (not scope or (now-self.at<240 and self.now()-self.time<4)))
+                or (episode~="" and now-self.at<120 and self.now()-self.time<2)) then return false end
         if self.host and (self.host~=ctx.host_id or self.sent~=episode or self.form~=form) then
             self.offers={}
         end
         if net.rpc_report then
+            local run=scope and scope()
+            if scope and not run then return false end
             if episode=="" then
                 self.offers={}
-                if reason then
+                if run then
+                    self.sequence=math.max(now,self.sequence+1)
+                    if not net.rpc_report(fn,episode,self.sequence,form,reason,run) then return false end
+                elseif reason then
                     if not net.rpc_report(fn,episode,0,"alive",reason) then return false end
                 elseif not net.rpc_report(fn,episode) then return false end
             else
                 self.sequence=math.max(now,self.sequence+1)
                 local stamp=self.sequence
-                if not net.rpc_report(fn,episode,stamp,form,reason) then return false end
+                if run then
+                    if not net.rpc_report(fn,episode,stamp,form,reason,run) then return false end
+                elseif not net.rpc_report(fn,episode,stamp,form,reason) then return false end
                 -- Retain the previous offer across a brief outage, but never
                 -- authorize a command solely because the death ID still fits.
                 if #self.offers>=8 then table.remove(self.offers,1) end

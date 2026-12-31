@@ -30,7 +30,7 @@ local perk_fns = dofile_once("mods/quant.ew/files/core/perk_fns.lua")
 
 local version = ModDoesFileExist("mods/quant.ew/files/version.lua") and dofile_once("mods/quant.ew/files/version.lua")
     or "unknown (dev build)"
-print("Noita EW version: " .. version .. " | Foxy Noita Co-op v5.4.3")
+print("Noita EW version: " .. version .. " | Foxy Noita Co-op v5.4.4")
 
 dofile_once("data/scripts/lib/coroutines.lua")
 
@@ -469,7 +469,10 @@ function OnPlayerSpawned(player_entity) -- This runs when player entity has been
     -- Save & Quit can restore the actual statue, ghost, AI body or spectator.
     -- Only a living character with the dead flag needs the old rejoin guard.
     local dead = GameHasFlagRun("ew_flag_notplayer_active")
-    local saved_form = dead and EntityHasTag(player_entity, "ew_notplayer")
+    -- A restored physical heart can outlive its flags. Do not attach
+    -- living-only components before the owner verifies its death record.
+    local heart = EntityHasTag(player_entity, "heart_statue")
+    local saved_form = heart or (dead and EntityHasTag(player_entity, "ew_notplayer"))
     if ctx.proxy_opt.home_on_players and not saved_form then
         EntityAddTag(player_entity, "homing_target")
     end
@@ -489,7 +492,7 @@ function OnPlayerSpawned(player_entity) -- This runs when player entity has been
 
     if not saved_form then EntityAddTag(player_entity, "ew_peer") end
 
-    if not dead then
+    if not dead and not heart then
         EntityAddComponent2(
             player_entity,
             "LuaComponent",
@@ -514,6 +517,7 @@ function OnPlayerSpawned(player_entity) -- This runs when player entity has been
     print("Game state entity: " .. GameGetWorldStateEntity())
 
     if dead and not saved_form then
+        print("Foxy EW: rejoin guard, dead flag on a living form")
         local damage = EntityGetFirstComponentIncludingDisabled(player_entity, "DamageModelComponent")
         if damage and damage ~= 0 then
             ComponentSetValue2(damage, "ui_report_damage", false)
@@ -536,7 +540,7 @@ function OnPlayerSpawned(player_entity) -- This runs when player entity has been
     local controls_component = EntityGetFirstComponentIncludingDisabled(player_entity, "ControlsComponent")
     if ctx.recovery_footing then
         ctx.recovery_footing.pending = nil
-        if not dead and not ctx.is_host and controls_component and controls_component ~= 0 then
+        if not dead and not heart and not ctx.is_host and controls_component and controls_component ~= 0 then
             util.tpcall(ctx.recovery_footing.restore, player_entity, controls_component)
         end
     end

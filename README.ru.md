@@ -4,14 +4,14 @@
 
 Кооператив для Noita с общим миром и личным снаряжением. Играть можно через Steam или по прямому адресу. Особое внимание мы уделили восстановлению после обрыва и работе с медленным исходящим каналом.
 
-**[v5.4.3-test](https://github.com/Akseleron/foxy-noita-coop/releases/tag/v5.4.3-test) — тестовый выпуск.** Переходите всей группой между забегами. Сохраните прежнюю папку, пока не проверите новый комплект вместе.
+**[v5.4.4-test](https://github.com/Akseleron/foxy-noita-coop/releases/tag/v5.4.4-test) — тестовый выпуск.** Переходите всей группой между забегами. Сохраните прежнюю папку, пока не проверите новый комплект вместе.
 
 ## Как начать
 
 | Система | Архив | Чем запустить |
 | --- | --- | --- |
-| Windows x64 | [Скачать для Windows](https://github.com/Akseleron/foxy-noita-coop/releases/download/v5.4.3-test/Windows-Foxy-Noita-Coop-5.4.3-test.zip) | `START-WINDOWS.exe` |
-| Linux x86-64 со Steam и Proton | [Скачать для Linux](https://github.com/Akseleron/foxy-noita-coop/releases/download/v5.4.3-test/Linux-Foxy-Noita-Coop-5.4.3-test.zip) | `START-LINUX.sh` |
+| Windows x64 | [Скачать для Windows](https://github.com/Akseleron/foxy-noita-coop/releases/download/v5.4.4-test/Windows-Foxy-Noita-Coop-5.4.4-test.zip) | `START-WINDOWS.exe` |
+| Linux x86-64 со Steam и Proton | [Скачать для Linux](https://github.com/Akseleron/foxy-noita-coop/releases/download/v5.4.4-test/Linux-Foxy-Noita-Coop-5.4.4-test.zip) | `START-LINUX.sh` |
 
 1. Закройте Noita и прежний прокси. Распакуйте свой архив в отдельную папку вне игры.
 2. **Для первого запуска нужны дополнительные файлы.** Подойдёт совместимый прежний комплект Foxy или распакованные [исходники EW нужной ревизии](https://github.com/IntQuant/noita_entangled_worlds/tree/eca9772708d3986f044be5640dc1d6adef4fa8cb). В [инструкции](docs/INSTALL_RU.md) показано, куда их положить. Стартер проверит контрольные суммы. У каждого игрока должна быть своя установленная Noita.

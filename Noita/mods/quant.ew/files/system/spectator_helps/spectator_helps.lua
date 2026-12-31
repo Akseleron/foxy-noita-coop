@@ -1,154 +1,190 @@
 local rpc = net.new_rpc_namespace()
+local module = {}
+local shields, saved_energy = {}, {}
 
-local shield_entities = {}
+local function live(e)
+    return e and e ~= 0 and EntityGetIsAlive(e)
+end
 
-local function remove_shield(peer_id)
-    if shield_entities[peer_id] ~= nil then
-        if EntityGetIsAlive(shield_entities[peer_id][2]) then
-            EntityKill(shield_entities[peer_id][2])
+local function source(p)
+    if not p or p.dc or not live(p.entity) or EntityHasTag(p.entity, "heart_statue") then return false end
+    return EntityHasTag(p.entity, ctx.proxy_opt.no_notplayer and "ew_foxy_timeout_ghost" or "ew_notplayer")
+end
+
+local function allowed(owner, target)
+    local p, t = ctx.players[owner], ctx.players[target]
+    return owner ~= target and source(p) and t and not t.dc and t.status and t.status.is_alive
+        and live(t.entity) and t.entity ~= p.entity and not EntityHasTag(t.entity, "ew_notplayer")
+        and not EntityHasTag(t.entity, "heart_statue") and not EntityHasTag(t.entity, "polymorphed")
+end
+
+local function remove(owner)
+    local s = shields[owner]
+    if not s then return end
+    if live(s.ent) then
+        if s.energy then
+            saved_energy[owner] = ComponentGetValue2(s.energy, "energy")
+            -- EntityKill can defer destruction until the end of the frame.
+            EntitySetComponentIsEnabled(s.ent, s.energy, false)
         end
-        shield_entities[peer_id] = nil
+        EntityKill(s.ent)
     end
+    shields[owner] = nil
+end
+
+local function attached(s, body)
+    return s.parent == body and live(s.ent) and (not EntityGetParent or EntityGetParent(s.ent) == body)
+end
+
+-- One energy budget per spectator, independent of the selected avatar.
+-- Rebinding a reconstructed body is local and must never echo another RPC.
+local function bind(owner, target, rgbc)
+    local body, old = ctx.players[target].entity, shields[owner]
+    if old and old.target == target and attached(old, body) then return end
+    remove(owner)
+    local ent = EntityLoad("mods/quant.ew/files/system/spectator_helps/shield_base.xml")
+    if not live(ent) then return end
+    for _, part in ipairs(EntityGetComponentIncludingDisabled(ent, "ParticleEmitterComponent") or {}) do
+        ComponentSetValue2(part, "color", rgbc)
+    end
+    local energy = (EntityGetComponentIncludingDisabled(ent, "EnergyShieldComponent") or {})[1]
+    if energy and saved_energy[owner] ~= nil then
+        ComponentSetValue2(energy, "energy", saved_energy[owner])
+    end
+    EntityAddChild(body, ent)
+    shields[owner] = { target=target, ent=ent, parent=body, color=rgbc, energy=energy }
 end
 
 rpc.opts_everywhere()
 rpc.opts_reliable()
 function rpc.add_shield(target, rgbc)
-    if GameHasFlagRun("ending_game_completed") or target == nil or ctx.players[target] == nil then
+    local owner = ctx.rpc_peer_id
+    if ctx.proxy_opt.perma_death or GameHasFlagRun("ending_game_completed") or not allowed(owner, target) then
+        remove(owner)
         return
     end
-    local owner=ctx.players[ctx.rpc_peer_id]
-    if ctx.proxy_opt.no_notplayer and (not owner or not owner.entity or owner.entity==0 or not EntityGetIsAlive(owner.entity)
-        or not EntityHasTag(owner.entity,"ew_foxy_timeout_ghost")) then return end
-    local entity = ctx.players[target].entity
-    if not entity or entity==0 or not EntityGetIsAlive(entity) or EntityHasTag(entity, "polymorphed") then
-        return
-    end
-    if shield_entities[ctx.rpc_peer_id] == nil or shield_entities[ctx.rpc_peer_id][1] ~= target then
-        if shield_entities[ctx.rpc_peer_id] ~= nil and EntityGetIsAlive(shield_entities[ctx.rpc_peer_id][2]) then
-            EntityKill(shield_entities[ctx.rpc_peer_id][2])
-        end
-        local ent = EntityLoad("mods/quant.ew/files/system/spectator_helps/shield_base.xml")
-        if not ent or ent==0 or not EntityGetIsAlive(ent) then return end
-        for _, part in ipairs(EntityGetComponentIncludingDisabled(ent, "ParticleEmitterComponent") or {}) do
-            ComponentSetValue2(part, "color", rgbc)
-        end
-        EntityAddChild(entity, ent)
-        shield_entities[ctx.rpc_peer_id] = { target, ent }
-    end
+    bind(owner, target, rgbc)
 end
 
 rpc.opts_everywhere()
 rpc.opts_reliable()
 function rpc.del_shield()
-    remove_shield(ctx.rpc_peer_id)
+    remove(ctx.rpc_peer_id)
 end
 
-local module = {}
-
-local function is_acceptable_help_target(spectating_over)
-    -- No helping myself
-    if spectating_over == ctx.my_id then
-        return false
+local function aim(owner, s)
+    local x, y = EntityGetTransform(s.parent)
+    if not x or not y then return end
+    local mx, my
+    if owner ~= ctx.my_id then
+        local p = ctx.players[owner]
+        mx, my = p.mouse_x, p.mouse_y
+    elseif GameGetIsGamepadConnected() then
+        local dx, dy = InputGetJoystickAnalogStick(0, 1)
+        if dx and dy then mx, my = x + 60*dx, y + 60*dy end
+    else
+        mx, my = DEBUG_GetMouseWorld()
     end
-    -- No helping notplayers
-    local player_data = ctx.players[spectating_over]
-    if player_data == nil or player_data.status == nil or not player_data.status.is_alive then
-        return false
+    if not mx or not my then return end
+    local dx, dy = mx-x, my-y
+    if dx*dx + dy*dy <= 350*350 then
+        local sx, sy = EntityGetTransform(s.ent)
+        if sx and sy then EntitySetTransform(s.ent, sx, sy, math.atan2(dy, dx)) end
     end
-    -- No helping polied players
-    if EntityHasTag(player_data.entity, "polymorphed") then
-        return false
-    end
-    if shield_entities[ctx.my_id] ~= nil then
-        if shield_entities[ctx.my_id][1] ~= spectating_over then
-            rpc.del_shield()
-            return false
-        end
-        return GameGetFrameNum() % 300 < 10
-    end
-    return true
 end
 
-local function kill_all_shields()
-    for _, child in ipairs(EntityGetAllChildren(ctx.my_player.entity) or {}) do
-        if EntityGetName(child) == "spectator_shield" then
-            EntityKill(child)
+local last_target, last_sent, advertised
+local function withdraw()
+    -- Reliable add is sent before its local echo. A failed local EntityLoad
+    -- does not imply that peers failed to attach their shield.
+    if advertised or shields[ctx.my_id] then
+        rpc.del_shield()
+        advertised = nil
+    end
+end
+
+local function sync_selection()
+    local frame, target = GameGetFrameNum(), ctx.spectating_over_peer_id
+    last_target = target
+    local current = shields[ctx.my_id]
+    if ctx.proxy_opt.perma_death or GameHasFlagRun("ending_game_completed")
+        or not GameHasFlagRun("ew_flag_notplayer_active") or not allowed(ctx.my_id, target)
+        or ModSettingGet("quant.ew.disable_shield") == true or ModSettingGet("quant.ew.disable_shields") == true then
+        withdraw()
+    elseif not current or current.target ~= target or not last_sent or frame - last_sent >= 300 then
+        -- add_shield replaces the previous binding in one reliable message.
+        last_sent, advertised = frame, target
+        rpc.add_shield(target, ctx.proxy_opt.mina_color + 200 * 2 ^ 24)
+    end
+end
+
+function module.on_spectate_target()
+    sync_selection()
+    local s = shields[ctx.my_id]
+    if s then aim(ctx.my_id, s) end
+end
+
+-- A full entity snapshot can include someone else's shield child.
+-- Keep only children registered on this client by the source's RPC.
+local function clean(body)
+    if not live(body) then return end
+    for _, child in ipairs(EntityGetAllChildren(body) or {}) do
+        if live(child) and EntityGetName(child) == "spectator_shield" then
+            local tracked = false
+            for _, s in pairs(shields) do
+                if s.ent == child then tracked = true; break end
+            end
+            if not tracked then EntityKill(child) end
         end
     end
 end
 
 function module.on_local_player_spawn()
-    -- Cleanup after restarts
-    kill_all_shields()
+    clean(ctx.my_player.entity)
+    last_sent = nil
 end
+module.on_local_player_polymorphed = module.on_local_player_spawn
 
-function module.on_local_player_polymorphed(_currently_polymorphed)
-    kill_all_shields()
+function module.on_client_spawned(_, p)
+    if p then clean(p.entity) end
+    last_sent = nil
 end
-
-local last_spectate
+function module.on_client_polymorphed(_, p)
+    if p then
+        clean(p.entity)
+        if p == ctx.players[ctx.spectating_over_peer_id] then last_sent = nil end
+    end
+end
 
 function module.on_world_update()
     if GameHasFlagRun("ending_game_completed") or ctx.proxy_opt.perma_death then
-        for owner in pairs(shield_entities) do remove_shield(owner) end
-        last_spectate=nil
+        for owner in pairs(shields) do remove(owner) end
+        last_target, last_sent, advertised = nil, nil, nil
         return
     end
-    if ctx.proxy_opt.no_notplayer and not EntityHasTag(ctx.my_player.entity,"ew_foxy_timeout_ghost") then
-        -- Clean only our own prior ghost shield, not other clients' shields.
-        if shield_entities[ctx.my_id] ~= nil then rpc.del_shield() end
-        last_spectate=nil
-        -- Remote ghosts must still receive aim/visual updates in Alternate mode.
-    elseif GameGetFrameNum() % 10 == 8 then
-        local notplayer_active = GameHasFlagRun("ew_flag_notplayer_active")
-        local disabled = ModSettingGet("quant.ew.disable_shield") == true
-            or ModSettingGet("quant.ew.disable_shields") == true
-        if shield_entities[ctx.my_id] ~= nil and not EntityGetIsAlive(shield_entities[ctx.my_id][2]) then
-            rpc.del_shield()
-        end
-        if
-            notplayer_active
-            and ctx.spectating_over_peer_id ~= nil
-            and is_acceptable_help_target(ctx.spectating_over_peer_id)
-            and not disabled
-        then
-            local rgbc = ctx.proxy_opt.mina_color + 200 * 2 ^ 24
-            rpc.add_shield(ctx.spectating_over_peer_id, rgbc)
-        elseif shield_entities[ctx.my_id] ~= nil and (not notplayer_active or disabled
-            or ctx.spectating_over_peer_id==nil or last_spectate~=ctx.spectating_over_peer_id) then
-            rpc.del_shield()
-        end
-        last_spectate = ctx.spectating_over_peer_id
-    end
-    -- Update every ghost's shield independently, even if another shield is
-    -- invalid or points outside the owner's cursor range. No nested-loop goto.
-    for shield_id, shield in pairs(shield_entities) do
-        local owner=ctx.players[shield_id]
-        local target=ctx.players[shield[1]]
-        if not owner or owner.dc or not target or target.dc
-            or not shield[2] or shield[2]==0 or not EntityGetIsAlive(shield[2])
-            or not target.entity or target.entity==0 or not EntityGetIsAlive(target.entity)
-            or EntityHasTag(target.entity,"polymorphed")
-            or (ctx.proxy_opt.no_notplayer and (not owner.entity or owner.entity==0
-                or not EntityGetIsAlive(owner.entity) or not EntityHasTag(owner.entity,"ew_foxy_timeout_ghost"))) then
-            remove_shield(shield_id)
+    if last_target ~= ctx.spectating_over_peer_id or GameGetFrameNum() % 10 == 8 then sync_selection() end
+    for owner, s in pairs(shields) do
+        if not allowed(owner, s.target) then
+            if owner == ctx.my_id then withdraw() else remove(owner) end
         else
-            local my_x,my_y=EntityGetTransform(target.entity)
-            local his_x,his_y
-            if shield_id==ctx.my_id then
-                if GameGetIsGamepadConnected() then
-                    local x,y=InputGetJoystickAnalogStick(0,1)
-                    if x and y and my_x and my_y then his_x,his_y=x*60+my_x,y*60+my_y end
-                else his_x,his_y=DEBUG_GetMouseWorld() end
-            else his_x,his_y=owner.mouse_x,owner.mouse_y end
-            if my_x and my_y and his_x and his_y then
-                local dx,dy=his_x-my_x,his_y-my_y
-                if dx*dx+dy*dy<=350*350 then
-                    local x,y=EntityGetTransform(shield[2])
-                    if x and y then EntitySetTransform(shield[2],x,y,math.atan2(dy,dx)) end
-                end
+            if not attached(s, ctx.players[s.target].entity) then
+                bind(owner, s.target, s.color)
+                s = shields[owner]
             end
+            if s then
+                -- A parent can disappear together with its children before
+                -- the next update. Retain the last observable value, even 0.
+                if s.energy then saved_energy[owner] = ComponentGetValue2(s.energy, "energy") end
+                aim(owner, s)
+            end
+        end
+    end
+    for owner in pairs(saved_energy) do
+        local p = ctx.players[owner]
+        if p and not p.dc and p.status and p.status.is_alive and live(p.entity)
+            and not EntityHasTag(p.entity, "ew_notplayer") and not EntityHasTag(p.entity, "heart_statue")
+            and not EntityHasTag(p.entity, "ew_foxy_timeout_ghost") then
+            saved_energy[owner] = nil
         end
     end
 end

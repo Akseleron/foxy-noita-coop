@@ -106,6 +106,11 @@ end
 -- A direct peer may finish the host-approved handshake after our initial
 -- broadcast. Exchange fresh inventories and perks only with an admitted ID.
 function net_handling.proxy.join(_, id)
+    -- Proxy admissions precede ctx.ready. Never infer a death from an absent replica.
+    if not id or id == ctx.my_id or ctx.run_ended then return end
+    ctx.foxy_party_members = ctx.foxy_party_members or {}
+    ctx.foxy_party_members[id] = true
+    ctx.foxy_party_revision = (ctx.foxy_party_revision or 0) + 1
     if ctx.ready and not ctx.run_ended and id ~= ctx.my_id then
         net.send_to_peer(id, "welcome", nil, true)
     end
@@ -157,6 +162,7 @@ end
 
 function net_handling.proxy.dc(_, peer_id)
     if not peer_id or peer_id == ctx.my_id then return end
+    ctx.foxy_party_revision = (ctx.foxy_party_revision or 0) + 1
     -- Only arm while mod messages are being dispatched. OnPlayerSpawned
     -- sends an ordered welcome; plain transport suspension never sends dc.
     if ctx.ready and not ctx.run_ended then
@@ -199,6 +205,8 @@ end
 
 function net_handling.proxy.leave(_, peer_id)
     if not peer_id or peer_id == ctx.my_id then return end
+    ctx.foxy_party_revision = (ctx.foxy_party_revision or 0) + 1
+    if ctx.foxy_party_members then ctx.foxy_party_members[peer_id] = nil end
     if ctx.pending_labels then ctx.pending_labels[peer_id] = nil end
     if ctx.foxy_await_welcome then ctx.foxy_await_welcome[peer_id] = nil end
     ctx.hook.on_peer_leave(peer_id)

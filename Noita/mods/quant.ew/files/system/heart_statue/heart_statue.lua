@@ -210,8 +210,16 @@ util.add_cross_call("ew_heart_statue_throw", function(item, xi, yi, xf, yf)
 end)
 
 net.net_handling.mod[pickup_msg] = function(carrier, peer)
+    -- dc already dropped this carrier's hearts. An older pickup must not
+    -- recreate the claim or cancel the owner's in-flight revival.
+    if carrier == peer or carrier == ctx.my_id
+        or (ctx.foxy_await_welcome and ctx.foxy_await_welcome[carrier]) then return end
+    local sender = ctx.players[carrier]
+    if not sender or sender.peer_id ~= carrier or sender.dc or not alive(sender.entity)
+        or EntityHasTag(sender.entity, "ew_notplayer") or legs.is_statue(sender.entity) then return end
+    -- Genuine reliable pickups can precede inventory parenting.
     local p = ctx.players[peer]
-    if p and legs.is_statue(p.entity) and carrier ~= peer then
+    if p and not p.dc and p.peer_id == peer and legs.is_statue(p.entity) then
         transport.picked(p.entity, carrier)
         revive_rules.disarm(p.entity)
         if pending_throw and pending_throw.item == p.entity then pending_throw = nil end
@@ -219,9 +227,13 @@ net.net_handling.mod[pickup_msg] = function(carrier, peer)
     end
 end
 
-util.add_cross_call("ew_heart_statue_pickup", function(item)
+util.add_cross_call("ew_heart_statue_pickup", function(item, picker)
+    -- A replica's engine callback must not announce us as the carrier.
+    if not ctx.my_player or picker ~= ctx.my_player.entity or not alive(picker)
+        or EntityHasTag(picker, "ew_notplayer") or legs.is_statue(picker) then return end
     local player = item and player_fns.get_player_data_by_local_entity_id(item)
-    if player and legs.is_statue(item) then
+    if player and player.entity == item and not player.dc and player.peer_id ~= ctx.my_id
+        and legs.is_statue(item) then
         local peer_id = player.peer_id
         transport.picked(item, ctx.my_id)
         net.send(pickup_msg, peer_id, true)
@@ -456,6 +468,15 @@ local function terrain_ready(x,y)
     if not DoesWorldExistAt then return nil end
     local ok,res=pcall(DoesWorldExistAt,math.floor(x-8),math.floor(y-8),math.ceil(x+8),math.ceil(y+16))
     if ok and type(res)=="boolean" then return res end
+end
+
+-- local_health runs before this frame's fall correction. Never create
+-- the ghost at the uncorrected position while the terrain is held. This
+-- query does not advance sampling, consume a throw or restart the clock.
+function ctx.foxy_heart_transition_ready(item)
+    if fall_state and fall_state.item==item and fall_state.hold then return false end
+    local x,y=EntityGetTransform(item)
+    return x~=nil and y~=nil and terrain_ready(x,y)~=false
 end
 
 local function swept_terrain_ready(x0,y0,x,y)

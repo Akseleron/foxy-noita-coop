@@ -498,7 +498,17 @@ function net.proxy_notify_game_over()
     -- The duel timer and the all-dead path may finish on the same tick.
     -- Only the host proxy can advance the run. A failed send is retryable.
     if not ctx.is_host or ctx.game_over_notified then return end
-    net.proxy_send("game_over", 1)
+    -- Bind the local bridge notification to the same world as the vote.
+    local seed=tonumber(StatsGetValue("world_seed"))
+    local run=tonumber(ctx.proxy_opt.world_num)
+    local generation=tonumber(SessionNumbersGetValue("NEW_GAME_PLUS_COUNT")) or 0
+    if not seed or seed<1 or seed>4294967295 or seed%1~=0
+        or not run or run<0 or run>65535 or run%1~=0
+        or generation<0 or generation>65535 or generation%1~=0 then
+        print("Foxy EW: missing run identity, automatic end not sent")
+        return false
+    end
+    net.proxy_send("game_over", string.format("2 %.0f %d %d",seed,run,generation))
     ctx.game_over_notified = true
 end
 

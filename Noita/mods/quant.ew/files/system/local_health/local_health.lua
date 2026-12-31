@@ -9,7 +9,7 @@ local revive_rules = dofile_once("mods/quant.ew/files/system/heart_statue/revive
 local death_wallet = dofile_once("mods/quant.ew/files/system/gold_share/death_wallet.lua")
 local timed_ghost = dofile_once("mods/quant.ew/files/system/heart_statue/timeout_ghost.lua")
 local death_wands = dofile_once("mods/quant.ew/files/system/heart_statue/death_wands.lua")
-local ghost_timer, ghost_resume_pending, ghost_last_elapsed
+local ghost_timer, ghost_resume_pending, ghost_last_elapsed, terrain_wait_item
 local ghost_revive_retry=0
 local ghost_elapsed_key="ew_foxy_ghost_elapsed_v1"
 local ghost_elapsed_saved
@@ -30,6 +30,7 @@ local function save_ghost_elapsed(elapsed,force)
 end
 
 local function reset_ghost_timer()
+    terrain_wait_item=nil
     ghost_timer,ghost_resume_pending,ghost_last_elapsed=nil,nil,nil
     ghost_revive_retry=0
     if (grace_used or 0)>0 or GlobalsGetValue(grace_key,"0")~="0" then GlobalsSetValue(grace_key,"0") end
@@ -41,6 +42,7 @@ end
 -- not to the native ID that happened to be present when the hook ran.
 -- Keep the last *observed* sample; the next now() may include a long stall.
 local function pause_ghost_timer()
+    terrain_wait_item=nil
     if ghost_timer then
         save_ghost_elapsed(ghost_last_elapsed or 0,true)
         ghost_timer=nil
@@ -98,6 +100,8 @@ local function load_ghost_timer(item)
 end
 
 local rpc = net.new_rpc_namespace()
+local owner_status=dofile_once("mods/quant.ew/files/system/local_health/owner_status.lua")
+local party_end = dofile_once("mods/quant.ew/files/system/local_health/party_end.lua")
 local debug_rpc = net.new_rpc_namespace_with_id("foxy_debug_revive_v1_", true)
 local debug_policy = dofile_once("mods/quant.ew/files/system/local_health/debug_revive.lua")
 local debug_controller=debug_policy.new()
@@ -116,7 +120,7 @@ local function local_valid(e) return e and e~=0 and EntityGetIsAlive(e) end
 
 local debug_remote, debug_pending = {}, {}
 local function debug_allowed()
-    return not ctx.proxy_opt.pvp and not ctx.proxy_opt.perma_death and not ctx.run_ended
+    return not ctx.proxy_opt.pvp and not ctx.proxy_opt.perma_death and not ctx.run_ended and not ctx.biome_pending
         and not GameHasFlagRun("ending_game_completed") and not GameHasFlagRun("ew_kill_player")
 end
 local function debug_is_dead()
@@ -128,6 +132,15 @@ local function debug_is_dead()
 end
 local function debug_episode()
     if not debug_is_dead() then
+        if owner_status.heart(ctx.my_player and ctx.my_player.entity) then
+            if debug_reason~="conflict" then
+                print("Foxy EW: local heart without matching death state")
+                debug_controller:leave()
+            end
+            debug_reason="conflict"
+            debug_death_token=nil
+            return ""
+        end
         if debug_death_token and local_valid(ctx.my_player and ctx.my_player.entity) then
             debug_controller:follow(ctx.my_player.entity,GameGetFrameNum())
         end
@@ -141,6 +154,10 @@ local function debug_episode()
     if not debug_death_token then
         local index=(tonumber(GlobalsGetValue("ew_foxy_debug_death_seq","0")) or 0)+1
         debug_reason=nil
+        if owner_status.heart(ctx.my_player and ctx.my_player.entity) and GlobalsGetValue("ew_local_player_dead","")=="" then
+            debug_reason="archive"
+            print("Foxy EW: heart without archived player, automatic restore blocked")
+        end
         debug_death_token=(escrow_recovery and "escrow:" or emergency_record and "fallback:" or "")..tostring(index)
         GlobalsSetValue("ew_foxy_debug_death_seq",tostring(index))
     end
@@ -157,6 +174,7 @@ end
 -- A form is displayed by the host, but computed again by the owner before
 -- executing. A click for a carried heart must not act on its later ghost.
 local function debug_form(token)
+    if debug_reason=="conflict" then return "heart" end
     if not token or token=="" then return debug_reason and "after" or "alive" end
     if escrow_recovery then return "escrow" end
     if emergency_record then return "fallback" end
@@ -164,6 +182,7 @@ local function debug_form(token)
     if not local_valid(e) then return "missing" end
     if EntityHasTag(e,"heart_statue") then
         if revive_rules.awaiting_revival and revive_rules.awaiting_revival(e) then return "returning" end
+        if terrain_wait_item==e then return "terrain" end
         if EntityGetRootEntity(e)~=e or statue_transport.is_carried and statue_transport.is_carried(e) then return "held" end
         return "heart"
     end
@@ -171,31 +190,41 @@ local function debug_form(token)
 end
 
 debug_rpc.opts_reliable()
-function debug_rpc.episode(token,stamp,form,reason)
+function debug_rpc.episode(token,stamp,form,reason,run)
     local peer=ctx.rpc_peer_id
     if not ctx.is_host or not peer or peer==ctx.my_id or type(token)~="string" or #token>32 then return end
-    if net.rpc_report and token~="" and (type(stamp)~="number" or stamp<1 or stamp%1~=0) then return end
+    if not ctx.ready or ctx.run_ended or ctx.biome_pending or not run or run~=party_end.scope() or not ctx.players[peer]
+        or ctx.players[peer].dc or (ctx.foxy_await_welcome and ctx.foxy_await_welcome[peer])
+        or type(stamp)~="number" or stamp<1 or stamp%1~=0 then return end
     if form~=nil and (type(form)~="string" or #form>16) then return end
     if reason~=nil and (type(reason)~="string" or #reason>16) then return end
+    local previous=debug_remote[peer]
+    if previous and previous.stamp and stamp<=previous.stamp then return end
     if token=="" then
-        form=reason and "after" or "alive"
+        form=reason=="conflict" and "heart" or reason and "after" or "alive"
         if reason then rescue_panel:notice(peer,reason,debug_controller.now()) end
     elseif token:sub(1,7)=="escrow:" then form="escrow"
     elseif token:sub(1,9)=="fallback:" then form="fallback"
     elseif not form then form=net.rpc_report and "unknown" or "heart" end
-    local previous=debug_remote[peer]
-    if token~="" and previous and previous.token==token and stamp and previous.stamp and stamp<=previous.stamp then return end
+    -- A heart without a verified archive must not keep the living
+    -- spawn placeholder either. This veto never issues a restore offer.
+    if owner_status.heart(ctx.players[peer].entity) then
+        local p=ctx.players[peer]
+        p.status=p.status or {}
+        p.status.is_alive=false
+    end
     local pending=debug_pending[peer]
     if pending and token~="" and pending.token~=token then debug_pending[peer]=nil end
     debug_remote[peer]={token=token,stamp=stamp,form=form,reason=reason,received=debug_controller.now()}
 end
 debug_rpc.opts_reliable()
 debug_rpc.opts_everywhere()
-function debug_rpc.rescue(target,token,stamp,form)
+function debug_rpc.rescue(target,token,stamp,form,run)
+    if not run or run~=party_end.scope() then return end
     if ctx.rpc_peer_id~=ctx.host_id or not ctx.host_id or ctx.host_id==0 or target~=ctx.my_id then return end
     if not debug_allowed() then
         if token and token==debug_death_token and not debug_policy.waiting(ctx,net) then
-            debug_controller:send(net,ctx.host_id,debug_rpc.result,token,false,stamp,"authority")
+            debug_controller:send(net,ctx.host_id,debug_rpc.result,token,false,stamp,"authority",run)
         end
         return
     end
@@ -204,7 +233,8 @@ function debug_rpc.rescue(target,token,stamp,form)
 end
 debug_rpc.opts_reliable()
 debug_rpc.opts_everywhere()
-function debug_rpc.result(token,success,stamp,reason)
+function debug_rpc.result(token,success,stamp,reason,run)
+    if not run or run~=party_end.scope() then return end
     if not ctx.is_host or type(success)~="boolean" then return end
     local peer=ctx.rpc_peer_id
     local pending=debug_pending[peer]
@@ -220,7 +250,9 @@ function debug_rpc.result(token,success,stamp,reason)
     local label=ru and (success and "Воскрешён " or "Не удалось вернуть игрока ")
         or (success and "Rescued " or "Could not restore ")
     GamePrint(label..tostring(player and player.name or peer))
-    if success then debug_remote[peer]={token="",form="alive"} end
+    if success and not (current and current.stamp and stamp and current.stamp>stamp and current.token=="") then
+        debug_remote[peer]={token="",form="alive",stamp=current and current.stamp or stamp,received=debug_controller.now()}
+    end
 end
 
 dofile_once("data/scripts/status_effects/status_list.lua")
@@ -572,6 +604,7 @@ local function fake_polymorph_into_entity(entity_path)
     end
 
     EntityAddTag(notplayer, "ew_notplayer")
+    if cert then util.tpcall(owner_status.bind,notplayer,cert) end
     EntityAddTag(notplayer, "polymorphed")
     EntityAddTag(notplayer, "polymorphed_player")
     GlobalsSetValue("ew_local_player_dead",encoded)
@@ -833,6 +866,14 @@ local function update_ghost_timer(player_ent)
     ghost_last_elapsed=elapsed
     save_ghost_elapsed(elapsed,false)
     if not due then return false,false,math.ceil((timed_ghost.timeout-elapsed)/60) end
+    if ctx.foxy_heart_transition_ready and not ctx.foxy_heart_transition_ready(player_ent) then
+        if terrain_wait_item~=player_ent then
+            print("Foxy EW: ghost timer elapsed, waiting for loaded terrain")
+            terrain_wait_item=player_ent
+        end
+        return false,false,0,false,true
+    end
+    terrain_wait_item=nil
     if GlobalsGetValue("ew_local_player_dead","")=="" then
         reset_ghost_timer()
         return
@@ -1035,12 +1076,17 @@ local function do_game_over(message)
 end
 
 function module.on_local_player_spawn(my_player)
-    load_ghost_timer(my_player.entity)
+    util.tpcall(owner_status.restore_flag,ctx,death_escrow,escrow_scope())
+    party_end.spawn()
+    if not owner_status.heart(my_player.entity) or GameHasFlagRun("ew_flag_notplayer_active") then
+        load_ghost_timer(my_player.entity)
+    end
     local damage_model = EntityGetFirstComponentIncludingDisabled(my_player.entity, "DamageModelComponent")
     if damage_model ~= nil then
         ComponentSetValue2(damage_model, "wait_for_kill_flag_on_death", true)
     end
-    ctx.my_player.status = { is_alive = true }
+    ctx.my_player.status = { is_alive = not GameHasFlagRun("ew_flag_notplayer_active")
+        and not owner_status.heart(my_player.entity) }
 
     util.ensure_component_present(my_player.entity, "LuaComponent", "ew_player_damage", {
         script_damage_received = "mods/quant.ew/files/system/local_health/grab_damage_message.lua",
@@ -1114,7 +1160,7 @@ local function debug_tick()
     local token=debug_episode()
     if debug_controller.watch then
         local issue=debug_controller:postcheck(ctx,net,GameGetFrameNum(),token~="")
-        if token=="" then
+        if token=="" and debug_reason~="conflict" then
             debug_reason=issue
             if issue and ctx.is_host and debug_controller.local_issue~=issue then
                 rescue_panel:notice(ctx.my_id,issue,debug_controller.now())
@@ -1123,24 +1169,24 @@ local function debug_tick()
         debug_controller.local_issue=issue
     end
     local form=debug_form(token)
-    debug_controller:announce(ctx,net,debug_rpc.episode,token,GameGetFrameNum(),form,debug_reason)
+    debug_controller:announce(ctx,net,debug_rpc.episode,token,GameGetFrameNum(),form,debug_reason,party_end.scope)
     local completed,success,stamp,reason=debug_controller:run(token,debug_allowed() and debug_is_dead(),
         debug_restore,ctx,net,net.rpc_report and form or nil)
     if completed then
         if success then
             debug_episode()
-            debug_controller:announce(ctx,net,debug_rpc.episode,"",GameGetFrameNum(),"alive")
+            debug_controller:announce(ctx,net,debug_rpc.episode,"",GameGetFrameNum(),"alive",nil,party_end.scope)
         elseif completed==token and reason~="expired" and reason~="changed" then
             debug_reason=reason
         end
-        debug_controller:send(net,ctx.host_id,debug_rpc.result,completed,success,stamp,reason)
+        debug_controller:send(net,ctx.host_id,debug_rpc.result,completed,success,stamp,reason,party_end.scope())
     end
 end
 local function send_rescue(row)
     local peer=row.peer
     local stamp=row.stamp
     debug_pending[peer]={token=row.token,stamp=stamp,expires=debug_controller.now()+12}
-    if not debug_controller:send(net,peer,debug_rpc.rescue,peer,row.token,stamp,net.rpc_report and row.form or nil) then
+    if not debug_controller:send(net,peer,debug_rpc.rescue,peer,row.token,stamp,net.rpc_report and row.form or nil,party_end.scope()) then
         debug_pending[peer]=nil
         rescue_panel:notice(peer,"recovering",debug_controller.now())
     end
@@ -1174,11 +1220,7 @@ function module.on_world_update_post()
             end
             local row={peer=peer,name=player.name or peer,pending=pending,token=rec and rec.token or "",
                 form=rec and rec.form or "unknown",stamp=rec and rec.stamp,reason=rec and rec.reason}
-            if player.dc then row.form="offline"
-            elseif waiting then row.reason="recovering"
-            elseif rec and rec.received and rec.token~="" and (now<rec.received or now-rec.received>9) then
-                row.reason="recovering"
-            end
+            owner_status.row(row,player,rec,now,waiting or (ctx.foxy_await_welcome and ctx.foxy_await_welcome[peer]))
             rows[#rows+1]=row
         end
     end
@@ -1198,12 +1240,14 @@ local wait_f = 0
 local last_hp, last_max_hp, status_owner
 local refresh_status, reset_status = dofile_once("mods/quant.ew/files/core/state_refresh.lua").new(17)
 function module.on_peer_leave(peer)
+    party_end.left(peer)
     debug_remote[peer],debug_pending[peer]=nil,nil
     rescue_panel:cancel(peer)
     if peer==ctx.host_id then debug_controller:leave() end
 end
 
 function module.on_peer_welcome(peer)
+    party_end.cancel()
     if peer==ctx.host_id then debug_controller:leave() end
     if ctx.is_host and peer~=ctx.my_id then
         debug_remote[peer],debug_pending[peer]=nil,nil
@@ -1244,7 +1288,7 @@ function module.on_world_update()
         if local_valid(current) then
             missing_since=nil
             checked_missing=nil
-            if not GameHasFlagRun("ew_flag_notplayer_active") then
+            if not GameHasFlagRun("ew_flag_notplayer_active") and not owner_status.heart(current) then
                 live_checkpoint:sample(current,now,live_seed())
             end
         elseif ctx.my_player then
@@ -1292,10 +1336,11 @@ function module.on_world_update()
         last_active = notplayer_active
         last_hp, last_max_hp, status_owner = hp, max_hp, player_ent
         local status = {
-            is_alive = not notplayer_active,
+            is_alive = not notplayer_active and not owner_status.heart(player_ent),
             hp = hp,
             max_hp = max_hp,
         }
+        if status_changed or status.is_alive then party_end.observe() end
         rpc.send_status(status)
     end
 
@@ -1321,7 +1366,7 @@ function module.on_world_update()
             return true
         end)
     end
-    local heart_held,heart_pending,heart_seconds,heart_paused=update_ghost_timer(player_ent)
+    local heart_held,heart_pending,heart_seconds,heart_paused,terrain_wait=update_ghost_timer(player_ent)
     player_ent=ctx.my_player.entity
     revive_rules.draw_spots()
 
@@ -1349,12 +1394,18 @@ function module.on_world_update()
         end
         player_died()
     end
-    if ctx.proxy_opt.no_notplayer and notplayer_active and EntityHasTag(player_ent,"heart_statue") then
+    if ctx.proxy_opt.no_notplayer and EntityHasTag(player_ent,"heart_statue") then
         GuiStartFrame(gui)
         local w, h = GuiGetScreenDimensions(gui)
         local note
         local ru=GameTextGetTranslatedOrNot("$current_language")=="русский"
-        if heart_paused then
+        if debug_reason=="conflict" then
+            note=ru and "Статус сердца не подтверждён. Нужна копия сохранения." or "Unconfirmed heart. Check the backup."
+        elseif debug_reason=="archive" then
+            note=ru and "Нет копии тела. Сохраните текущий мир." or "Body snapshot missing. Back up the save."
+        elseif terrain_wait then
+            note=ru and "Время вышло. Ждём загрузки земли под сердцем." or "Time is up. Waiting for terrain under the heart."
+        elseif heart_paused then
             note=ru and "Восстановление связи. Превращение отложено." or "Reconnecting. Transformation deferred."
         elseif heart_held then
             note=ru and "Пока тебя несут, направляй щит курсором." or "While carried, aim the shield with your cursor."
@@ -1384,42 +1435,29 @@ function module.on_world_update()
     end
 end
 
--- Do not lose the game if there aren't any players alive from the start. (If alive players haven't connected yet)
-local gameover_primed = false
-
-local gameover_frame_check = 0
-
+-- Do not lose the game on partial restoration or stale remote statuses.
 function module.on_world_update_host()
-    if GameGetFrameNum() % 60 == 15 then
-        local any_player_alive = false
-        for _, player_data in pairs(ctx.players) do
-            local is_alive = player_data.status.is_alive
-            if is_alive then
-                any_player_alive = true
-                break
-            end
-        end
-        if not any_player_alive then
-            if gameover_frame_check == 0 then
-                gameover_frame_check = GameGetFrameNum() + 120
-            elseif gameover_frame_check <= GameGetFrameNum() then
-                gameover_primed = true
-            end
-        else
-            gameover_frame_check = 0
-        end
-        if gameover_primed and not any_player_alive then
-            print("Triggering a game over")
-            rpc.trigger_game_over("No players are alive")
-        end
-    end
+    party_end.tick(rpc.trigger_game_over)
 end
 
---function module.on_new_player_seen(new_playerdata, player_count) end
+-- The engine keeps the same local entity across a warm NG+ boundary.
+-- Only its acknowledged map hook may replace a previously bound scope.
+function module.on_biome_ready()
+    debug_remote,debug_pending={},{}
+    debug_controller:leave()
+    rescue_panel:cancel()
+    party_end.spawn()
+end
+
+function module.on_new_player_seen(playerdata)
+    party_end.new_peer(playerdata)
+end
 
 function module.on_client_spawned(peer_id, playerdata)
+    party_end.cancel()
     if not playerdata or not playerdata.entity or playerdata.entity==0 or not EntityGetIsAlive(playerdata.entity) then return end
-    playerdata.status = { is_alive = true }
+    playerdata.status = { is_alive = not owner_status.heart(playerdata.entity)
+        and not EntityHasTag(playerdata.entity,"ew_notplayer") }
     EntityAddComponent2(
         playerdata.entity,
         "LuaComponent",
@@ -1437,7 +1475,12 @@ function module.on_client_spawned(peer_id, playerdata)
 end
 
 function module.on_client_polymorphed(peer_id, playerdata)
+    party_end.cancel()
     if not playerdata or not playerdata.entity or playerdata.entity==0 or not EntityGetIsAlive(playerdata.entity) then return end
+    if owner_status.heart(playerdata.entity) then
+        playerdata.status=playerdata.status or {}
+        playerdata.status.is_alive=false
+    end
     EntityAddComponent2(
         playerdata.entity,
         "LuaComponent",
@@ -1497,7 +1540,7 @@ ctx.cap.health = {
     --set_max_health = module.set_max_health,
     --inflict_damage = module.inflict_damage,
     do_game_over = function(message)
-        rpc.trigger_game_over(message)
+        if ctx.is_host then rpc.trigger_game_over(message, party_end.scope(), "explicit") end
     end,
     on_poly_death = function()
         local notplayer_active = GameHasFlagRun("ew_flag_notplayer_active")
@@ -1612,7 +1655,9 @@ ctx.cap.health = {
 
 rpc.opts_reliable()
 rpc.opts_everywhere()
-function rpc.trigger_game_over(message)
+function rpc.trigger_game_over(message, scope, token)
+    if ctx.rpc_peer_id ~= ctx.host_id or not scope or scope ~= party_end.scope() then return end
+    if token ~= "explicit" and not party_end.authorized(ctx.rpc_peer_id, scope, token) then return end
     do_game_over(message)
 end
 
@@ -1628,6 +1673,13 @@ rpc.opts_everywhere()
 rpc.opts_snapshot()
 function rpc.send_status(status)
     if EntityGetIsAlive(ctx.rpc_player_data.entity) then
+        if status.is_alive~=false and owner_status.heart(ctx.rpc_player_data.entity) then
+            local p=ctx.rpc_player_data
+            p.status=p.status or {}
+            p.status.is_alive=false
+            return -- no stale living HP applied to a heart
+        end
+        if status.is_alive ~= false then party_end.cancel() end
         ctx.rpc_player_data.status = status
         local hp, _, has_hp = util.get_ent_health(ctx.rpc_player_data.entity)
         if hp > status.hp then

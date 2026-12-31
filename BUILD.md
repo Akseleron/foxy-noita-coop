@@ -6,7 +6,7 @@ Use a trusted checkout of the source and a separate download directory. Put `fox
 
 ```sh
 python3 -m pip install cryptography
-python3 -B tools/verify_update.py "downloads" --tag v5.4.3-test
+python3 -B tools/verify_update.py "downloads" --tag v5.4.4-test
 ```
 
 The SHA-256 of the public verification key is `e35a1b051a6932d071a84513f4f3badd8cb14aa12b72a1a088591353eabf98c2`. Compare it with a previously trusted copy before relying on it. The pinned `--tag` protects against picking up a different correctly signed version. For a second check, `--all` requires all the assets listed by `SHA256SUMS`, and nothing else in that directory. GitHub’s automatically generated source archives are separate.

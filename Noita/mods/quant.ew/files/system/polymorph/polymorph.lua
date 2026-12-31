@@ -250,7 +250,9 @@ local function apply_seri_ent(player_data, seri_ent)
         if alive(player_data.entity) then EntityKill(player_data.entity) end
         player_fns.replace_player_entity(ent, player_data)
         player_data.currently_polymorphed = true
-        ctx.hook.on_client_polymorphed(ctx.rpc_peer_id, player_data)
+        -- Cached forms also replay from on_client_spawned, outside the
+        -- sender's RPC. Use the peer that owns the body we just replaced.
+        ctx.hook.on_client_polymorphed(player_data.peer_id, player_data)
         for _, lua in ipairs(EntityGetComponent(player_data.entity, "LuaComponent") or {}) do
             local s = ComponentGetValue2(lua, "script_item_picked_up")
             if s == "data/scripts/items/chest_leggy.lua" or s == "data/scripts/items/potion_mimic.lua" then

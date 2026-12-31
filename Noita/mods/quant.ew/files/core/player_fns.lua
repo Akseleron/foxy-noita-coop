@@ -276,12 +276,15 @@ local player_fns = {
 
             end
 
+            -- Aim belongs to the input frame. A replacement ghost can lack
+            -- the decorative cursor child while it is being reconstructed.
+            if type(message.my_x)=="number" and type(message.my_y)=="number" then
+                player_data.mouse_x,player_data.mouse_y=message.my_x,message.my_y
+            end
             for _, child in ipairs(EntityGetAllChildren(player_data.entity) or {}) do
                 if EntityGetName(child) == "notcursor" then
                     EntityApplyTransform(child, message.mouse_x, message.mouse_y)
                 elseif EntityGetName(child) == "cursor" then
-                    player_data.mouse_x = message.my_x
-                    player_data.mouse_y = message.my_y
                     EntityApplyTransform(child, message.my_x, message.my_y)
                 end
             end
@@ -329,12 +332,10 @@ local player_fns = {
             local my_x, my_y
             local has_gamepad = GameGetIsGamepadConnected()
             if has_gamepad then
-                local x, y
-                if ctx.spectating_over_peer_id == nil or ctx.spectating_over_peer_id == ctx.my_id then
-                    x, y = EntityGetTransform(ctx.my_player.entity)
-                else
-                    x, y = EntityGetTransform(ctx.players[ctx.spectating_over_peer_id].entity)
-                end
+                local target = ctx.players and ctx.players[ctx.spectating_over_peer_id]
+                local body = target and not target.dc and target.entity
+                if not body or body==0 or not EntityGetIsAlive(body) then body=player end
+                local x, y = EntityGetTransform(body)
                 my_x, my_y = InputGetJoystickAnalogStick(0, 1)
                 my_x, my_y = my_x * 60 + x, my_y * 60 + y
                 mouse_x, mouse_y = ComponentGetValue2(controls, "mGamePadCursorInWorld")

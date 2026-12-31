@@ -1,6 +1,6 @@
-# Перки в Foxy Noita Co-op 5.4.3-test
+# Перки в Foxy Noita Co-op 5.4.4-test
 
-[GitHub Releases · v5.4.3-test](https://github.com/Akseleron/foxy-noita-coop/releases/tag/v5.4.3-test) · [Windows x64 ZIP](https://github.com/Akseleron/foxy-noita-coop/releases/download/v5.4.3-test/Windows-Foxy-Noita-Coop-5.4.3-test.zip) · [Linux x86_64 ZIP](https://github.com/Akseleron/foxy-noita-coop/releases/download/v5.4.3-test/Linux-Foxy-Noita-Coop-5.4.3-test.zip)
+[GitHub Releases · v5.4.4-test](https://github.com/Akseleron/foxy-noita-coop/releases/tag/v5.4.4-test) · [Windows x64 ZIP](https://github.com/Akseleron/foxy-noita-coop/releases/download/v5.4.4-test/Windows-Foxy-Noita-Coop-5.4.4-test.zip) · [Linux x86_64 ZIP](https://github.com/Akseleron/foxy-noita-coop/releases/download/v5.4.4-test/Linux-Foxy-Noita-Coop-5.4.4-test.zip)
 
 Для первой установки нужны отдельно лицензируемые зависимости из совместимого локального комплекта или [исходного ZIP Entangled Worlds 1.6.8](https://github.com/IntQuant/noita_entangled_worlds/archive/eca9772708d3986f044be5640dc1d6adef4fa8cb.zip). Инструкция находится в `README-RU.md` архива Foxy.
 

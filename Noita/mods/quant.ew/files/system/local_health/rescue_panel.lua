@@ -6,6 +6,8 @@ local text={
     held={"Сердце несут","Carried heart"},ghost={"Призрак","Ghost"},
     returning={"Возвращается","Returning"},missing={"Тело пропало","Body missing"},
     escrow={"Архив вещей","Saved inventory"},fallback={"Только тело","Body only"},
+    conflict={"Статус не совпал","Status mismatch"},
+    terrain={"Сердце ждёт загрузки земли","Heart waiting for terrain"},
     unknown={"Нет данных","No report"}, offline={"Нет связи","Offline"},
     pending={"Ждём ответ","Awaiting reply"},expired={"Нужно свежее подтверждение","Request expired"},
     recovering={"Восстанавливается связь","Reconnecting"},changed={"Состояние изменилось","State changed"},
@@ -35,7 +37,7 @@ local text={
     confirm_gold={"Да, без золота","Confirm NO gold"},
     title={"Воскрешение","Rescue"}, hint={"Выберите игрока и подтвердите возврат","Choose a player and confirm recovery"},
 }
-local locked={missing=true,offline=true,unknown=true,proof=true,archive=true,uncertain=true,
+local locked={terrain=true,conflict=true,missing=true,offline=true,unknown=true,proof=true,archive=true,uncertain=true,
     released=true,foreign=true,native=true,mismatch=true,recovering=true}
 local function color(gui,r,g,b)
     if GuiColorSetForNextWidget then GuiColorSetForNextWidget(gui,r,g,b,1) end

@@ -6,6 +6,7 @@ local overlay = dofile_once("mods/quant.ew/files/system/heart_statue/marker_over
 local spot_message = "foxy.ew.revive.spot.v1"
 local spent_message = "foxy.ew.revive.spent.v1"
 local radius = 36
+local marker_offset = 9 -- same vertical offset as marker_overlay.draw
 local bucket_size = 64
 local scope = ""
 local prefix = "ew_foxy_revive_"
@@ -135,7 +136,11 @@ end
 -- older save. Its sprite may be offset, even across a bucket boundary. Keep
 -- the pickup itself, but never offer its extra charge next to the real stand.
 local function altar_sprite(x,y,kind)
-    if kind == altar_kind or kind == orb_kind or BiomeMapGetName(x,y) ~= "$biome_holymountain" then
+    -- The final temple heal also overlaps a real stand. Its biome is
+    -- boss_arena, and a remote scene can be missing its biome data.
+    -- Kind 5 alone never establishes a stand; look up the actual kind 6.
+    if kind == altar_kind or kind == orb_kind
+        or (kind ~= 5 and BiomeMapGetName(x,y) ~= "$biome_holymountain") then
         return false
     end
     for bx=math.floor((x-18)/bucket_size),math.floor((x+18)/bucket_size) do
@@ -539,10 +544,10 @@ local function target(x0, y0, x, y)
         local again = reusable(px,py,kind)
         if not again and (used(k) or altar_sprite(px,py,kind)) then return end
         local d, tx, ty = dist_to_segment(px, py, x0, y0, x, y)
-        local md,mtx,mty=dist_to_segment(px,py-9,x0,y0,x,y)
+        local md,mtx,mty=dist_to_segment(px,py-marker_offset,x0,y0,x,y)
         if md<d then d,tx,ty=md,mtx,mty end
         -- Aim at the visible marker, not into the supporting floor.
-        if d <= radius^2 and (not RaytracePlatforms(tx,ty,px,py-9)
+        if d <= radius^2 and (not RaytracePlatforms(tx,ty,px,py-marker_offset)
             or not RaytracePlatforms(tx,ty,px,py-3) or not RaytracePlatforms(tx,ty,px,py-14))
             and (bestd == nil or d < bestd or (d == bestd and k < best)) then
             best, bestd, best_reusable = k, d, again
@@ -561,7 +566,10 @@ local function target(x0, y0, x, y)
         end
     end
     for bx = math.floor((math.min(x0,x)-radius)/bucket_size), math.floor((math.max(x0,x)+radius)/bucket_size) do
-        for by = math.floor((math.min(y0,y)-radius)/bucket_size), math.floor((math.max(y0,y)+radius)/bucket_size) do
+        -- Buckets index the stand, but its visible plus can be one row
+        -- above it. Include that row of anchors in the candidate search.
+        -- consider() still enforces the exact radius and line of sight.
+        for by = math.floor((math.min(y0,y)-radius)/bucket_size), math.floor((math.max(y0,y)+radius+marker_offset)/bucket_size) do
             for _, spot in pairs(load_bucket(bx, by)) do
                 consider(spot[1], spot[2], spot[3])
             end
@@ -620,7 +628,7 @@ function M.tick(item, revive)
         if not k then return end
         local px,py=parse_key(k)
         if not px then return end
-        local _,hit_x,hit_y=dist_to_segment(px,py-9,x0,y0,x,y)
+        local _,hit_x,hit_y=dist_to_segment(px,py-marker_offset,x0,y0,x,y)
         t.contact={k=k,again=again,x=hit_x,y=hit_y}
     end
     local contact=t.contact
@@ -712,6 +720,25 @@ function M.enter_map(tag)
     stock.enter_map(tag)
 end
 
+-- Older worlds missed boss_arena.spawn_hp. Only repair a saved temple
+-- heal when the original scene still corroborates it. A biome name, an
+-- arbitrary heart, or the workshop alone cannot create a reusable point.
+local function restore_source(x,y,kind)
+    stock.know(x,y,kind)
+    if kind~=5 or not active() or nearby_points(x,y,altar_kind)
+        or BiomeMapGetName(x,y)~="$biome_boss_arena"
+        or not DoesWorldExistAt(x-1,y-1,x+17,y+1) then return end
+    for _,e in ipairs(EntityGetInRadiusWithTag(x+16,y,2,"coop_respawn") or {}) do
+        if EntityGetIsAlive(e) and EntityGetRootEntity(e)==e
+            and EntityGetFilename(e)=="data/entities/buildings/coop_respawn.xml" then
+            -- Use the ordinary reliable queue, also during a disconnect.
+            local enqueue=dofile_once("mods/quant.ew/files/system/heart_statue/revive_queue.lua")
+            enqueue(x,y,altar_kind)
+            return
+        end
+    end
+end
+
 function M.draw_spots()
     if not personal_hp() or not ctx.ready then return end
     if active() then M.settle_pending() end
@@ -723,7 +750,7 @@ function M.draw_spots()
     -- table. Reload only nearby buckets, including on the host after rejoin.
     if not scan_frame or now-scan_frame>=90 or math.abs(x-scan_x)>=120 or math.abs(y-scan_y)>=120 then
         scan_x,scan_y,scan_frame=x,y,now
-        nearby_sources(x,y,stock.know)
+        nearby_sources(x,y,restore_source)
     end
     stock.fill(x,y)
     if ctx.proxy_opt.foxy_recovering then

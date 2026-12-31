@@ -1,5 +1,13 @@
 # Release notes
 
+## 5.4.4-test · Hearts and reconnects
+
+- The host waits for current player states before ending a run on reconnect. The proxy retains a history of full host checkpoints.
+- Fixed restored heart detection, handling of expired timers when terrain loads again, and repeat revivals at the final altar after healing.
+- The spectator camera, audio listener and shield follow the selected player. Residual audio still needs testing.
+
+Update everyone between runs. Dragon rewards retain the 5.4.3-test behavior. Physical Windows, Steam and LTE testing remains open.
+
 ## 5.4.3-test · Returning to play
 
 - The host can see each player's death state and why recovery is blocked. Emergency recovery asks for confirmation and checks the selected player's current form again.

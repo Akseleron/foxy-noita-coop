@@ -240,8 +240,50 @@ impl SaveState {
     }
 
     pub(crate) fn reset(&self) -> io::Result<()> {
+        self.reset_checked(None)
+    }
+
+    /// Automatic game-over must describe the currently attached world.
+    /// A GUI reset is a separate, explicitly confirmed action.
+    pub(crate) fn end_attached(&self, seed: u64, run: u16, generation: u16) -> io::Result<()> {
+        self.reset_checked(Some((seed, run, generation)))
+    }
+
+    pub(crate) fn first_capture_needed(
+        &self,
+        seed: u64,
+        run: u16,
+        generation: u16,
+    ) -> io::Result<bool> {
         let mut writer = self.writer.lock().unwrap();
+        self.check_active(&mut writer, (seed, run, generation))
+    }
+
+    fn check_active(&self, writer: &mut Writer, expected: (u64, u16, u16)) -> io::Result<bool> {
+        let (seed, run, generation) = expected;
+        if writer.active != Some((seed, run)) || writer.generation != generation {
+            return Err(disk::invalid("No matching active host world for game over"));
+        }
+        let header = self.header();
+        if let Ok(Some(h)) = header
+            && (h.seed, h.run) == (seed, run)
+            && (h.kind == Kind::Seed || (h.kind == Kind::Full && h.generation == generation))
+        {
+            return Ok(h.kind == Kind::Seed);
+        }
+        // This is our writer but the profile changed. Never let the later
+        // disconnect/Drop replace another instance's world.
         *writer = Writer::default();
+        Err(disk::invalid(
+            "Host checkpoint changed or unreadable, saving suspended",
+        ))
+    }
+
+    fn reset_checked(&self, expected: Option<(u64, u16, u16)>) -> io::Result<()> {
+        let mut writer = self.writer.lock().unwrap();
+        if let Some(identity) = expected {
+            self.check_active(&mut writer, identity)?;
+        }
         disk::directory(&self.path)?;
         let legacy = self.header()?.is_none() && self.legacy_identity()?.is_some();
         let h = Header {
@@ -250,7 +292,23 @@ impl SaveState {
             run: 0,
             generation: 0,
         };
-        disk::commit(&self.path, |f| h.write(f))?;
+        if let Err(error) = disk::commit(&self.path, |f| h.write(f)) {
+            // A failed manual reset has not yet signalled the game. Keep
+            // its writer while the exact same world is still current.
+            if expected.is_some()
+                || !matches!(self.header(), Ok(Some(saved))
+                if saved.kind != Kind::Empty && writer.active == Some((saved.seed,saved.run))
+                && (saved.kind==Kind::Seed || saved.generation==writer.generation))
+            {
+                *writer = Writer::default();
+                return Err(io::Error::new(
+                    error.kind(),
+                    format!("Host saving suspended: {error}"),
+                ));
+            }
+            return Err(error);
+        }
+        *writer = Writer::default();
         // Never delete arbitrary input paths or a legacy user's data.
         // Archive the old marker after committing the v5 tombstone.
         if legacy {

@@ -10,7 +10,6 @@ local re_cam = false
 
 local camera_player_id
 
-local camera_target
 local camera_target_entity
 
 local cam_target
@@ -330,6 +329,47 @@ local function set_camera_position(x, y)
     end
 end
 
+-- Both the live body and a newly spawned ghost can bring their own
+-- listener. Transfer the listening point, never the entity's sound emitters.
+local function listeners(ent)
+    if live(ent) and EntityGetFirstComponent(ent,"AudioListenerComponent") then
+        return EntityGetComponent(ent,"AudioListenerComponent") or {}
+    end
+    return {}
+end
+
+local function silence(ent, keep)
+    for _,id in ipairs(listeners(ent)) do
+        if id~=keep then EntityRemoveComponent(ent,id) end
+    end
+end
+
+local function follow_audio(ent)
+    local previous = camera_target_entity
+    local current = EntityGetFirstComponent(ent,"AudioListenerComponent")
+    if not current or current==0 then
+        local old = live(previous) and EntityGetFirstComponent(previous,"AudioListenerComponent")
+        local z = old and old~=0 and ComponentGetValue2(old,"z") or -60
+        current = EntityAddComponent2(ent,"AudioListenerComponent",{_tags="ew_remove_on_send",z=z})
+        if not current or current==0 then return false end
+    else
+        silence(ent,current)
+    end
+    if previous~=ent then silence(previous) end
+    local me = ctx.my_player.entity
+    if me~=ent and me~=previous then silence(me) end
+    camera_target_entity=ent
+    return true
+end
+
+local function selected(id)
+    if ctx.spectating_over_peer_id==id then return end
+    ctx.spectating_over_peer_id=id
+    -- The shield's normal frame hook precedes the camera. Notify it now
+    -- without reordering modules (and thus numeric RPC registrations).
+    if ctx.hook and ctx.hook.on_spectate_target then ctx.hook.on_spectate_target() end
+end
+
 local function target()
     if not cam_target or not live(cam_target.entity) then redo=true;return end
     if not live(ctx.my_player.entity) then
@@ -337,8 +377,7 @@ local function target()
         -- control/inventory attachment is unsafe. Follow the surviving peer.
         local x,y=EntityGetTransform(cam_target.entity)
         if x and y then set_camera_position(x,y) end
-        camera_target=cam_target
-        camera_target_entity=cam_target.entity
+        if camera_target_entity~=cam_target.entity or redo then redo=not follow_audio(cam_target.entity) end
         return
     end
     if cam_target.entity == ctx.my_player.entity and not EntityHasTag(ctx.my_player.entity, "ew_notplayer") then
@@ -348,24 +387,7 @@ local function target()
             nickname.clear(ctx.my_player.entity)
         end
         set_camera_free(false)
-        if camera_target == nil then
-            camera_target = ctx.my_player
-        elseif camera_target_entity ~= ctx.my_player.entity then
-            local audio = live(camera_target_entity) and EntityGetFirstComponent(camera_target_entity, "AudioListenerComponent") or nil
-            local audio_n = EntityAddComponent2(cam_target.entity, "AudioListenerComponent")
-            if audio == nil then
-                ComponentSetValue2(audio_n, "z", -60)
-            else
-                ComponentSetValue2(audio_n, "z", ComponentGetValue2(audio, "z"))
-            end
-            --local keep_alive = EntityGetFirstComponent(camera_target.entity, "StreamingKeepAliveComponent")
-            if audio ~= nil then EntityRemoveComponent(camera_target_entity, audio) end
-            --if keep_alive ~= nil then
-            --    EntityRemoveComponent(camera_target.entity, keep_alive)
-            --end
-            camera_target = cam_target
-        end
-        camera_target_entity=cam_target.entity
+        if camera_target_entity~=cam_target.entity or redo then redo=not follow_audio(cam_target.entity) end
         return
     end
     set_camera_free(true)
@@ -396,9 +418,6 @@ local function target()
         dx, dy = d * cos, d * sin
         set_camera_position(my_x + dx, my_y + dy)
     end
-    if camera_target == nil then
-        camera_target = ctx.my_player
-    end
     if camera_target_entity ~= cam_target.entity or redo then
         redo = false
         if EntityHasTag(ctx.my_player.entity, "ew_notplayer") then
@@ -413,25 +432,8 @@ local function target()
                 nickname.add_label(ctx.my_player.entity, ctx.my_player.name, "data/fonts/font_pixel_white.xml", 0.75)
             end
         end
-        local audio = live(camera_target_entity) and EntityGetFirstComponent(camera_target_entity, "AudioListenerComponent") or nil
-        --local keep_alive = EntityGetFirstComponent(camera_target.entity, "StreamingKeepAliveComponent")
-        if audio ~= nil then
-            local audio_n = EntityAddComponent2(cam_target.entity, "AudioListenerComponent")
-            ComponentSetValue2(audio_n, "z", ComponentGetValue2(audio, "z"))
-            if audio ~= nil then EntityRemoveComponent(camera_target_entity, audio) end
-            --if camera_target.entity ~= ctx.my_player.entity and keep_alive ~= nil and not EntityHasTag(camera_target.entity, "ew_notplayer") then
-            --    EntityRemoveComponent(camera_target.entity, keep_alive)
-            --end
-            --if cam_target.entity ~= ctx.my_player.entity and not EntityHasTag(cam_target, "ew_notplayer") then
-            --    EntityAddComponent2(cam_target.entity, "StreamingKeepAliveComponent")
-            --end
-        else
-            local audio_n = EntityAddComponent2(cam_target.entity, "AudioListenerComponent")
-            ComponentSetValue2(audio_n, "z", -60)
-        end
+        redo=not follow_audio(cam_target.entity)
     end
-    camera_target = cam_target
-    camera_target_entity=cam_target.entity
 end
 
 local function set_camera_pos(players)
@@ -479,6 +481,7 @@ function spectate.on_world_update()
     local players=eligible_players()
     local last_len=#players
     if last_ent ~= ctx.my_player.entity or camera_player == nil or ctx.stop_cam then
+        redo=true
         last_ent=ctx.my_player.entity
         camera_player_id,camera_player=get_me(players)
         re_cam=true
@@ -487,7 +490,9 @@ function spectate.on_world_update()
     update_i(players)
     if camera_player==-1 then
         close_view()
-        ctx.spectating_over_peer_id=nil
+        silence(camera_target_entity)
+        camera_target_entity=nil
+        selected(nil)
         return
     end
 
@@ -529,7 +534,7 @@ function spectate.on_world_update()
         end
     end
     set_camera_pos(players)
-    ctx.spectating_over_peer_id = camera_player_id ~= -1 and camera_player_id or nil
+    selected(camera_player_id ~= -1 and camera_player_id or nil)
     if not cam_target or not live(cam_target.entity) or not live(ctx.my_player.entity) then
         close_view()
         return
@@ -557,15 +562,8 @@ function spectate.on_world_update()
         if GameGetFrameNum() % 10 ~= 0 then return end
         for peer_id, data in pairs(ctx.players) do
             if peer_id ~= ctx.my_id and live(data.entity) and data.entity ~= ctx.my_player.entity then
-                local audio = EntityGetFirstComponent(data.entity, "AudioListenerComponent")
+                silence(data.entity)
                 local inv_target = EntityGetFirstComponent(data.entity, "InventoryGuiComponent", "ew_foxy_spectator_gui")
-                --local keep_alive = EntityGetFirstComponent(data.entity, "StreamingKeepAliveComponent")
-                if audio ~= nil then
-                    EntityRemoveComponent(data.entity, audio)
-                end
-                --if keep_alive ~= nil and not EntityHasTag(data.entity, "ew_notplayer") then
-                --    EntityRemoveComponent(data.entity, keep_alive)
-                --end
                 if inv_target ~= nil then
                     EntityRemoveComponent(data.entity, inv_target)
                 end

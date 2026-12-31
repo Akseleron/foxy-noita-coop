@@ -154,9 +154,11 @@ fn no_partial_group_after_write_failure_or_corrupt_record() -> io::Result<()> {
 
 #[test]
 fn bounded_lengths_and_semantically_invalid_content_fail_closed() -> io::Result<()> {
-    let dir = tempfile::tempdir()?;
-    let s = SaveState::new(dir.path());
     for impossible in [true, false] {
+        // A broken Full now prevents replacement. Exercise the second
+        // independent corruption case without overwriting the first one.
+        let dir = tempfile::tempdir()?;
+        let s = SaveState::new(dir.path());
         disk::commit(dir.path(), |f| {
             Header {
                 kind: Kind::Full,
@@ -271,5 +273,134 @@ fn generation_is_part_of_a_verified_host_group_not_an_independent_hint() -> io::
     cold.store(&a, &b, &c)?;
     assert_eq!(load(&cold, 44, 4)?, (0, data()));
     assert_eq!(&fs::read(&path)?[..8], b"FEWSAVE1");
+    Ok(())
+}
+
+#[test]
+fn end_requires_writer_and_keeps_last_full_for_manual_recovery() -> io::Result<()> {
+    let dir = tempfile::tempdir()?;
+    let s = SaveState::new(dir.path());
+    let (a, b, c) = data();
+    let current = dir.path().join(CURRENT);
+    let retired = dir.path().join("foxy_retired_v1.bin");
+    let previous = dir.path().join("foxy_prev_v1.bin");
+    assert!(s.end_attached(18, 3, 0).is_err());
+    s.mark_game_started();
+    s.begin(18, 3)?;
+    s.store(&a, &b, &c)?;
+    let first = fs::read(&current)?;
+    s.store(&Flags(999), &b, &c)?;
+    s.store(&Flags(999), &b, &c)?;
+    assert_eq!(fs::read(&previous)?, first);
+    let last = fs::read(&current)?;
+    for (seed, run, ng) in [(19, 3, 0), (18, 4, 0), (18, 3, 1)] {
+        assert!(s.end_attached(seed, run, ng).is_err());
+        assert_eq!(fs::read(&current)?, last);
+        assert!(!retired.exists());
+    }
+    s.end_attached(18, 3, 0)?;
+    assert!(!s.has_savestate());
+    assert_eq!(restore(&s)?, Group::default());
+    assert_eq!(fs::read(&retired)?, last);
+    assert!(s.end_attached(18, 3, 0).is_err());
+    s.reset()?;
+    s.mark_game_started();
+    s.begin(18, 4)?;
+    s.end_attached(18, 4, 0)?;
+    assert_eq!(fs::read(&retired)?, last);
+    assert!(!dir.path().join("foxy_retired_old_v1.bin").exists());
+    let export = tempfile::tempdir()?;
+    fs::copy(retired, export.path().join(CURRENT))?;
+    assert_eq!(restore(&SaveState::new(export.path()))?, (Flags(999), b, c));
+    Ok(())
+}
+
+#[test]
+fn archive_rotation_distinguishes_biomes_and_survives_interrupted_reset() -> io::Result<()> {
+    let dir = tempfile::tempdir()?;
+    let s = SaveState::new(dir.path());
+    let (a, b, c) = data();
+    let current = dir.path().join(CURRENT);
+    let retired = dir.path().join("foxy_retired_v1.bin");
+    let older = dir.path().join("foxy_retired_old_v1.bin");
+    s.mark_game_started();
+    s.begin(18, 3)?;
+    s.store(&a, &b, &c)?;
+    let first = fs::read(&current)?;
+    s.enter_biome(1);
+    s.store(&a, &b, &c)?;
+    let second = fs::read(&current)?;
+    assert_eq!(fs::read(&retired)?, first);
+    s.end_attached(18, 3, 1)?;
+    assert_eq!(fs::read(&retired)?, second);
+    assert_eq!(fs::read(&older)?, first);
+    // Replay the disk state immediately before the final atomic swap.
+    fs::write(&current, &second)?;
+    s.reset()?;
+    assert_eq!(fs::read(&older)?, first);
+    assert_eq!(fs::read(&retired)?, second);
+    assert!(!s.has_savestate());
+    Ok(())
+}
+
+#[test]
+fn archival_failure_preserves_full_and_never_overwrites_an_unknown_file() -> io::Result<()> {
+    let dir = tempfile::tempdir()?;
+    let s = SaveState::new(dir.path());
+    let (a, b, c) = data();
+    let current = dir.path().join(CURRENT);
+    let retired = dir.path().join("foxy_retired_v1.bin");
+    s.mark_game_started();
+    s.begin(18, 3)?;
+    s.store(&a, &b, &c)?;
+    let full = fs::read(&current)?;
+    fs::write(&retired, b"unrelated")?;
+    assert!(s.end_attached(18, 3, 0).is_err());
+    s.store(&Flags(0), &b, &c)?;
+    assert_eq!(fs::read(&current)?, full);
+    assert_eq!(fs::read(&retired)?, b"unrelated");
+    assert_eq!(restore(&s)?, data());
+    fs::write(&retired, &full)?;
+    let mut broken = full.clone();
+    *broken.last_mut().unwrap() ^= 1;
+    fs::write(&current, &broken)?;
+    assert!(s.reset().is_err());
+    assert_eq!(fs::read(&retired)?, full);
+    assert_eq!(fs::read(&current)?, broken);
+    Ok(())
+}
+
+#[test]
+fn active_run_check_disarms_drop_after_external_reset_but_not_stale_local_messages()
+-> io::Result<()> {
+    let dir = tempfile::tempdir()?;
+    let s = SaveState::new(dir.path());
+    let (a, b, c) = data();
+    s.mark_game_started();
+    s.begin(18, 3)?;
+    assert!(s.first_capture_needed(18, 3, 0)?);
+    assert!(s.end_attached(18, 4, 0).is_err());
+    s.store(&a, &b, &c)?;
+    assert!(!s.first_capture_needed(18, 3, 0)?);
+    let other = SaveState::new(dir.path());
+    other.reset()?;
+    assert!(s.end_attached(18, 3, 0).is_err());
+    s.store(&a, &b, &c)?;
+    assert!(!other.has_savestate());
+    Ok(())
+}
+
+#[test]
+fn failed_manual_reset_keeps_the_running_world_writable() -> io::Result<()> {
+    let dir = tempfile::tempdir()?;
+    let s = SaveState::new(dir.path());
+    let (a, b, c) = data();
+    s.mark_game_started();
+    s.begin(18, 3)?;
+    s.store(&a, &b, &c)?;
+    fs::write(dir.path().join("foxy_retired_v1.bin"), b"occupied")?;
+    assert!(s.reset().is_err());
+    s.store(&Flags(7), &b, &c)?;
+    assert_eq!(restore(&s)?, (Flags(7), b, c));
     Ok(())
 }

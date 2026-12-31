@@ -18,6 +18,7 @@ ctx.init = function()
     ctx.players = {}
     ctx.pending_labels = {}
     ctx.foxy_await_welcome = nil
+    ctx.foxy_party_members, ctx.foxy_party_revision = {}, 0
     ctx.run_ended = false
     ctx.player_data_by_local_entity = {}
     ctx.item_prevent_localize = {}

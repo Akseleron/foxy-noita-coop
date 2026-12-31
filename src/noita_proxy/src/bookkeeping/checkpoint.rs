@@ -8,6 +8,9 @@ use std::io::{self, Read, Write};
 use std::path::Path;
 use tempfile::NamedTempFile;
 
+#[path = "full_history.rs"]
+mod full_history;
+
 pub(super) const CURRENT: &str = "foxy_host_v1.bin";
 const MAGIC: &[u8; 8] = b"FEWSAVE1";
 const BIOME_MAGIC: &[u8; 8] = b"FEWSAVE2";
@@ -198,12 +201,21 @@ pub(super) fn commit(
     directory(root)?;
     let dst = root.join(CURRENT);
     // Refuse to replace an unexpected file or follow a reparse point.
-    if let Some(mut file) = open(&dst)? {
-        Header::read(&mut file)?;
-    }
+    let mut prior = open(&dst)?;
+    let previous = prior.as_mut().map(Header::read).transpose()?;
     let mut temp = NamedTempFile::new_in(root)?;
     write(temp.as_file_mut())?;
     temp.as_file_mut().sync_all()?;
+    if let (
+        Some(Header {
+            kind: Kind::Full, ..
+        }),
+        Some(file),
+    ) = (previous, prior.as_mut())
+    {
+        full_history::retain(root, file, temp.as_file_mut())?;
+    }
+    drop(prior);
     temp.persist(&dst).map_err(|e| e.error)?;
     #[cfg(unix)]
     File::open(root)?.sync_all()?;
